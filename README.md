@@ -26,7 +26,7 @@ All fees are taken in ETH by the launchpad, which is the pool's hook:
 | Fee | Who gets it | Rules |
 | --- | --- | --- |
 | Platform fee | Treasury | Owner sets it, up to 2%. Each coin keeps the rate it launched with. |
-| Buy tax / sell tax | Coin creator | Set at launch, up to 10% each. The creator can lower them, never raise them. |
+| Creator fee (buy tax / sell tax) | Coin creator | Set at launch, up to 10% each. The site's launch form sets one creator fee for both sides. The creator can lower them, never raise them. |
 | Anti-sniper fee | Treasury | Buys only. Starts at `SNIPE_BPS` (99% by default) at launch, falls to zero over `SNIPE_WINDOW_SECONDS`. The whole fee on a buy never passes 99%; the anti-sniper part shrinks to fit. It goes to the treasury so a creator gains nothing by sniping their own coin. |
 
 Fees are booked as the PoolManager's ETH claim tokens and paid out with `claim(account)`, which anyone can call; the ETH always goes to `account`. Only exact-input swaps are accepted. Coins trade through `SepiaRouter`, or Uniswap's own Universal Router and Quoter.

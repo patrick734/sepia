@@ -33,7 +33,7 @@ export function ConnectButton({ compact = false }: { compact?: boolean }) {
       );
     return (
       <div className="relative" ref={ref}>
-        <button className="btn btn-ghost num justify-between px-3" onClick={() => setOpen((o) => !o)}>
+        <button className="btn btn-ghost num justify-between gap-2 px-3 text-[12px] whitespace-nowrap" onClick={() => setOpen((o) => !o)}>
           {!compact && <span className="text-muted">{bal ? `${eth(Number(bal.value) / 1e18, 3)} ETH` : "…"}</span>}
           <span>{short(address)}</span>
         </button>

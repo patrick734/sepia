@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { Coin } from "@/lib/api";
-import { ago, bps, money } from "@/lib/format";
+import { ago, creatorFee, money } from "@/lib/format";
 import { Change } from "./change";
 import { CoinAvatar } from "./coin-avatar";
 import { Sparkline } from "./sparkline";
@@ -18,7 +18,7 @@ export function CoinTable({ coins, usd, now }: { coins: Coin[]; usd: number | nu
             <th className="px-3 py-3 text-right font-medium">24h</th>
             <th className="px-3 py-3 text-right font-medium">24h volume</th>
             <th className="px-3 py-3 text-right font-medium">Trades</th>
-            <th className="px-3 py-3 text-right font-medium">Tax</th>
+            <th className="px-3 py-3 text-right font-medium">Creator fee</th>
             <th className="px-3 py-3 text-right font-medium">Age</th>
             <th className="w-32 px-4 py-3" />
           </tr>
@@ -42,7 +42,7 @@ export function CoinTable({ coins, usd, now }: { coins: Coin[]; usd: number | nu
               <td className="num px-3 text-right">{money(c.volume24h, usd)}</td>
               <td className="num px-3 text-right text-muted">{c.trades24h}</td>
               <td className="num px-3 text-right text-muted">
-                {bps(c.buyTaxBps)}/{bps(c.sellTaxBps)}
+                {creatorFee(c.buyTaxBps, c.sellTaxBps)}
               </td>
               <td className="num px-3 text-right text-muted">{ago(c.launchedAt, now)}</td>
               <td className="px-4">

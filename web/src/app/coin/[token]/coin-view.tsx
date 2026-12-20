@@ -13,7 +13,7 @@ import { TradePanel } from "@/components/trade-panel";
 import { TradeTape } from "@/components/trade-tape";
 import { api } from "@/lib/api";
 import { addressUrl, txUrl } from "@/lib/config";
-import { ago, bps, eth, fromWei, money, short, tokens } from "@/lib/format";
+import { ago, bps, creatorFee, eth, fromWei, money, short, tokens } from "@/lib/format";
 import { useNow } from "@/lib/use-feed";
 import { useEthUsd } from "@/lib/use-usd";
 
@@ -21,14 +21,27 @@ export function CoinView({ token }: { token: `0x${string}` }) {
   const now = useNow();
   const usd = useEthUsd();
   const [copied, setCopied] = useState(false);
-  const { data: c, error, isLoading } = useQuery({ queryKey: ["coin", token], queryFn: () => api.coin(token), refetchInterval: 15_000 });
+  const { data: c, error, isLoading } = useQuery({
+    queryKey: ["coin", token],
+    queryFn: () => api.coin(token),
+    // A coin you just launched can take a few seconds to be indexed: keep asking quickly until it shows up.
+    refetchInterval: (q) => (q.state.data ? 15_000 : 2_000),
+    retry: false,
+  });
+  const [waited] = useState(() => Date.now());
+  const notFound = (error as Error | null)?.message === "coin not found";
 
-  if (isLoading) return <div className="card h-40 animate-pulse" />;
+  if (isLoading || (notFound && Date.now() - waited < 30_000))
+    return (
+      <div className="card flex h-40 items-center justify-center text-muted">
+        <span className="animate-pulse">{notFound ? "Waiting for the new coin to be indexed…" : "Loading…"}</span>
+      </div>
+    );
   if (error || !c)
     return (
       <div className="card mx-auto max-w-lg p-8 text-center">
         <p className="font-semibold">
-          {(error as Error)?.message === "coin not found" ? "No coin from this launchpad at that address (or it hasn’t been indexed yet)." : `Can’t load this coin: ${(error as Error)?.message}`}
+          {notFound ? "No coin from this launchpad at that address (or it hasn’t been indexed yet)." : `Can’t load this coin: ${(error as Error)?.message}`}
         </p>
         <Link href="/" className="btn btn-brand mt-4">
           Back to launches
@@ -70,8 +83,9 @@ export function CoinView({ token }: { token: `0x${string}` }) {
             </div>
           </div>
           <div className="flex flex-wrap gap-1.5">
-            <span className="chip">buy tax {bps(c.buyTaxBps)}</span>
-            <span className="chip">sell tax {bps(c.sellTaxBps)}</span>
+            <span className="chip" title="Share of each trade paid to the creator, in ETH">
+              creator fee {creatorFee(c.buyTaxBps, c.sellTaxBps)}
+            </span>
             <span className="chip border-up/40 text-up" title="The pool's liquidity can never be removed">
               liquidity locked
             </span>
@@ -126,7 +140,7 @@ export function CoinView({ token }: { token: `0x${string}` }) {
               </Row>
             </dl>
             <p className="mt-4 text-[11px] leading-relaxed text-muted">
-              Taxes are paid in ETH to the creator, who can lower them but never raise them. Anyone can launch a coin; check what you buy.
+              The creator fee is paid in ETH to the creator, who can lower it but never raise it. Anyone can launch a coin; check what you buy.
             </p>
           </section>
         </aside>

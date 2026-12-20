@@ -151,7 +151,7 @@ export function TradePanel({ token, symbol }: { token: Address; symbol: string }
               {bps(totalFee)}
               <span className="text-muted">
                 {" "}
-                ({bps(Number(creator))} tax · {bps(Number(platform))} platform{snipe > 0n ? ` · ${bps(Number(snipe))} anti-sniper` : ""})
+                ({bps(Number(creator))} creator · {bps(Number(platform))} platform{snipe > 0n ? ` · ${bps(Number(snipe))} anti-sniper` : ""})
               </span>
             </dd>
           </div>

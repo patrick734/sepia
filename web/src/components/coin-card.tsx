@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import type { Coin } from "@/lib/api";
-import { ago, bps, money, short } from "@/lib/format";
+import { ago, creatorFee, money, short } from "@/lib/format";
 import { CoinAvatar } from "./coin-avatar";
 import { Change } from "./change";
 import { Sparkline } from "./sparkline";
@@ -45,8 +45,8 @@ export function CoinCard({ c, usd, now }: { c: Coin; usd: number | null; now: nu
             anti-sniper {Math.ceil(snipeLeft)}s
           </span>
         ) : (
-          <span className="chip" title="Buy tax / sell tax, paid to the creator">
-            tax {bps(c.buyTaxBps)}/{bps(c.sellTaxBps)}
+          <span className="chip" title="Share of each trade paid to the creator, in ETH">
+            creator fee {creatorFee(c.buyTaxBps, c.sellTaxBps)}
           </span>
         )}
       </div>

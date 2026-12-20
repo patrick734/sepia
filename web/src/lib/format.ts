@@ -46,3 +46,6 @@ export function money(ethAmount: number, ethUsd: number | null | undefined): str
 }
 
 export const compactNum = (n: number) => (Number.isFinite(n) ? compact.format(n) : "–");
+
+/** The creator fee in one figure; both sides are shown only for a coin launched with different buy and sell rates. */
+export const creatorFee = (buyBps: number, sellBps: number) => (buyBps === sellBps ? bps(buyBps) : `${bps(buyBps)} buy · ${bps(sellBps)} sell`);

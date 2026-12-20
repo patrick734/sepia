@@ -84,10 +84,11 @@ export const CopyIcon = (p: P) => (
     <path d="M15.5 8.5V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v7.5a2 2 0 0 0 2 2h2.5" />
   </I>
 );
-export const XLogo = (p: P) => (
-  <I {...p}>
-    <path d="M4.5 4.5 19.5 19.5M19.5 4.5l-6.2 6.6M10.7 12.9 4.5 19.5" />
-  </I>
+/** The X (Twitter) mark, filled. */
+export const XLogo = ({ size = 16, className }: P) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden>
+    <path d="M17.75 3h3.07l-6.71 7.67L22 21h-6.18l-4.84-6.33L5.44 21H2.37l7.18-8.2L2 3h6.33l4.38 5.79L17.75 3Zm-1.08 16.18h1.7L7.4 4.73H5.58l11.09 14.45Z" />
+  </svg>
 );
 export const SendIcon = (p: P) => (
   <I {...p}>

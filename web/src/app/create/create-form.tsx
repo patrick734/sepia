@@ -2,12 +2,12 @@
 
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { BaseError, keccak256, parseEther, parseEventLogs, stringToHex } from "viem";
+import { BaseError, getAddress, isAddress, keccak256, parseEther, parseEventLogs, stringToHex } from "viem";
 import { useAccount, usePublicClient, useReadContract, useWriteContract } from "wagmi";
 import { CoinAvatar } from "@/components/coin-avatar";
 import { ConnectButton } from "@/components/connect-button";
 import { Footer } from "@/components/footer";
-import { CheckIcon, CloseIcon, GlobeIcon, ImageIcon, SendIcon, XLogo } from "@/components/icons";
+import { ChevronLeft, CheckIcon, CloseIcon, GlobeIcon, ImageIcon, SendIcon, XLogo } from "@/components/icons";
 import { launchpadAbi } from "@/lib/abi";
 import { api } from "@/lib/api";
 import { chain, LAUNCHPAD, SITE_NAME, SUPPLY, txUrl } from "@/lib/config";
@@ -15,7 +15,7 @@ import { bps, eth, money } from "@/lib/format";
 import { squareImage } from "@/lib/image";
 import { useEthUsd } from "@/lib/use-usd";
 
-const MAX_TAX = 10;
+const MAX_FEE = 10;
 const LIMITS = { name: 32, symbol: 12, description: 600 };
 
 type Status = { kind: "busy" | "err"; text: string; hash?: string } | null;
@@ -37,8 +37,8 @@ export function CreateForm() {
   const [x, setX] = useState("");
   const [telegram, setTelegram] = useState("");
   const [website, setWebsite] = useState("");
-  const [buyTax, setBuyTax] = useState(2);
-  const [sellTax, setSellTax] = useState(2);
+  const [fee, setFee] = useState("0");
+  const [feeWallet, setFeeWallet] = useState("");
   const [devBuy, setDevBuy] = useState("");
   const [status, setStatus] = useState<Status>(null);
   const uploaded = useRef<{ key: string; uri: string } | null>(null);
@@ -54,13 +54,25 @@ export function CreateForm() {
   }
   if (maxDevBuy !== undefined && devWei > maxDevBuy) devError = `Creator buy: at most ${eth(Number(maxDevBuy) / 1e18)} ETH`;
 
+  const feePct = fee.trim() === "" ? 0 : Number(fee);
+  const feeBps = Math.round(feePct * 100);
+  const feeError =
+    !Number.isFinite(feePct) || feePct < 0 || feePct > MAX_FEE
+      ? `Creator fee: 0 to ${MAX_FEE}%`
+      : Math.abs(feePct * 100 - feeBps) > 1e-9
+        ? "Creator fee: at most two decimals"
+        : "";
+  const wallet = feeWallet.trim();
+  const walletError = wallet && !isAddress(wallet) ? "Creator fee wallet: not a 0x address" : "";
+  const otherWallet = wallet && !walletError && address && getAddress(wallet) !== getAddress(address) ? getAddress(wallet) : null;
+
   const identityProblems = [
     !name.trim() && "Give it a name",
     !symbol.trim() && "Give it a ticker",
     imageErr,
     website.trim() && !/^(https?:\/\/)?[^\s/]+\.[^\s]+$/i.test(website.trim()) && "Website: not a web address",
   ].filter(Boolean) as string[];
-  const problems = [...identityProblems, devError, paused && "Launches are paused right now"].filter(Boolean) as string[];
+  const problems = [...identityProblems, feeError, walletError, devError, paused && "Launches are paused right now"].filter(Boolean) as string[];
 
   const startMcap = startTick !== undefined ? SUPPLY / Math.pow(1.0001, startTick) : undefined;
   const seed = keccak256(stringToHex(`${name}|${symbol}`)).slice(0, 42);
@@ -102,8 +114,8 @@ export function CreateForm() {
             symbol: symbol.trim().toUpperCase(),
             image: uri,
             description: description.trim(),
-            buyTaxBps: Math.round(buyTax * 100),
-            sellTaxBps: Math.round(sellTax * 100),
+            buyTaxBps: feeBps,
+            sellTaxBps: feeBps,
           },
         ],
         value: launchFee + devWei,
@@ -113,7 +125,23 @@ export function CreateForm() {
       if (receipt.status !== "success") throw new Error("Transaction reverted");
       const [ev] = parseEventLogs({ abi: launchpadAbi, logs: receipt.logs, eventName: "Launched" });
       if (!ev) throw new Error("Launched, but the coin address wasn’t found in the receipt");
-      router.push(`/coin/${ev.args.token.toLowerCase()}`);
+      const coin = ev.args.token;
+      if (otherWallet) {
+        try {
+          setStatus({ kind: "busy", text: "Launched. Now confirm the second transaction to send creator fees to your fee wallet…" });
+          const h2 = await writeContractAsync({ address: LAUNCHPAD, abi: launchpadAbi, functionName: "setCreator", args: [coin, otherWallet] });
+          setStatus({ kind: "busy", text: "Setting the fee wallet…", hash: h2 });
+          const r2 = await client.waitForTransactionReceipt({ hash: h2 });
+          if (r2.status !== "success") throw new Error("reverted");
+        } catch {
+          setStatus({
+            kind: "err",
+            text: "Your coin is live, but the fee wallet wasn’t changed, so creator fees go to the wallet you launched with. Opening the coin…",
+          });
+          await new Promise((r) => setTimeout(r, 3500));
+        }
+      }
+      router.push(`/coin/${coin.toLowerCase()}`);
     } catch (e) {
       setStatus({ kind: "err", text: e instanceof BaseError ? e.shortMessage : (e as Error).message });
     }
@@ -123,7 +151,7 @@ export function CreateForm() {
     <div>
       <h1 className="text-[28px] leading-tight font-bold sm:text-[36px]">Launch a coin on {SITE_NAME}.</h1>
       <p className="mt-2 max-w-xl text-muted">
-        Two steps on Ink. Give it a name and a face, set its taxes, and its Uniswap pool opens the moment you sign. The liquidity is locked for good.
+        Two steps on Ink. Give it a name and a face, set its creator fee, and its Uniswap pool opens the moment you sign.
       </p>
 
       <div className="mt-8 grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_340px]">
@@ -204,44 +232,65 @@ export function CreateForm() {
             </div>
           ) : (
             <div className="mt-5 space-y-5">
-              <h2 className="text-[18px] font-bold">Set its taxes.</h2>
-              <p className="-mt-3 text-[13px] text-muted">
-                Taxes are taken in ETH on every trade and paid to you. You can lower them later, never raise them. Lower taxes usually mean more trading.
-              </p>
-              <div className="grid gap-5 sm:grid-cols-2">
-                <TaxSlider label="Buy tax" value={buyTax} onChange={setBuyTax} />
-                <TaxSlider label="Sell tax" value={sellTax} onChange={setSellTax} />
+              <h2 className="text-[18px] font-bold">Choose what it trades against.</h2>
+
+              <div>
+                <span className="label">Paired with</span>
+                <div className="flex h-12 items-center gap-2.5 rounded-xl border border-line bg-panel-2 px-3.5">
+                  <EthMark />
+                  <span className="font-semibold">ETH</span>
+                  <span className="text-muted">Ether</span>
+                </div>
+                <p className="mt-1.5 text-[12px] text-muted">Buyers pay in ETH in the coin’s Uniswap pool.</p>
               </div>
 
-              <Field label="Buy some yourself at launch (optional, ETH)">
-                <input className="field num" inputMode="decimal" value={devBuy} onChange={(e) => setDevBuy(e.target.value.replace(",", "."))} placeholder="0" />
+              <Field label="Creator fee wallet">
+                <input className="field num h-12" value={feeWallet} onChange={(e) => setFeeWallet(e.target.value.trim())} placeholder={address ?? "0x"} spellCheck={false} />
                 <span className="mt-1.5 block text-[12px] text-muted">
-                  Happens in the same transaction, before anyone else can buy. No tax or anti-sniper fee on it, only the platform fee.
-                  {maxDevBuy !== undefined && ` Up to ${eth(Number(maxDevBuy) / 1e18)} ETH.`}
+                  {otherWallet ? "Fees go to this wallet. Setting it takes a second signature right after the launch." : "Defaults to your wallet."}
                 </span>
               </Field>
 
-              <dl className="num space-y-2 rounded-2xl bg-panel-2 p-4 text-[13px]">
-                <Row label="Goes into">Uniswap v4 pool, liquidity locked</Row>
-                <Row label="Opens at">{startMcap !== undefined ? `${money(startMcap, usd)} market cap` : "…"}</Row>
-                <Row label="Platform fee">{platformBps !== undefined ? `${bps(platformBps)} per trade` : "…"}</Row>
-                <Row label="Anti-sniper">{snipeBps !== undefined ? `${bps(snipeBps)} on buys, falling to 0 over ${snipeWindow}s` : "…"}</Row>
-                <Row label="You send">{launchFee !== undefined ? `${eth(Number(launchFee + devWei) / 1e18)} ETH + gas` : "…"}</Row>
-              </dl>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <Field label="Creator fee">
+                  <span className="relative block">
+                    <input className="field num h-12 pr-9" inputMode="decimal" value={fee} onChange={(e) => setFee(e.target.value.replace(",", "."))} placeholder="0" />
+                    <span className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-muted">%</span>
+                  </span>
+                  <span className={`mt-1.5 block text-[12px] ${feeError ? "text-down" : "text-muted"}`}>{feeError || `Up to ${MAX_FEE.toFixed(1)}% of each trade, paid to you in ETH.`}</span>
+                </Field>
+                <Field label="Opening buy">
+                  <span className="relative block">
+                    <input className="field num h-12 pr-12" inputMode="decimal" value={devBuy} onChange={(e) => setDevBuy(e.target.value.replace(",", "."))} placeholder="0" />
+                    <span className="pointer-events-none absolute top-1/2 right-3.5 -translate-y-1/2 text-muted">ETH</span>
+                  </span>
+                  <span className={`mt-1.5 block text-[12px] ${devError ? "text-down" : "text-muted"}`}>
+                    {devError || `Optional. Buys first, in the same transaction as the launch${maxDevBuy !== undefined ? `, up to ${eth(Number(maxDevBuy) / 1e18)} ETH` : ""}.`}
+                  </span>
+                </Field>
+              </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                <button className="btn btn-ghost h-10" onClick={() => setStep(1)} disabled={status?.kind === "busy"}>
-                  Back
+              <p className="text-[12px] leading-relaxed text-muted">
+                {launchFee !== undefined ? `Launch fee ${eth(Number(launchFee) / 1e18)} ETH. ` : ""}
+                {startMcap !== undefined ? `Your coin opens in its Uniswap pool at about ${money(startMcap, usd)} market cap, with the liquidity locked for good. ` : ""}
+                {snipeBps !== undefined && snipeBps > 0 ? `Buys pay an anti-snipe fee for the first ${snipeWindow} seconds, starting at ${bps(snipeBps)} and falling to zero. ` : ""}
+                {platformBps !== undefined ? `Every trade also pays a ${bps(platformBps)} platform fee. ` : ""}
+                You can lower your creator fee later, never raise it.
+              </p>
+
+              <div className="flex flex-wrap items-center justify-end gap-3 pt-1">
+                <button className="btn h-11 px-3 text-muted hover:text-text" onClick={() => setStep(1)} disabled={status?.kind === "busy"}>
+                  <ChevronLeft size={14} /> Back
                 </button>
                 {!address || chainId !== chain.id ? (
                   <ConnectButton compact />
                 ) : (
-                  <button className="btn btn-brand h-10 min-w-40" disabled={problems.length > 0 || status?.kind === "busy" || !cfg} onClick={launch}>
-                    {status?.kind === "busy" ? "Working…" : "Launch coin"}
+                  <button className="btn btn-brand h-11 min-w-48" disabled={problems.length > 0 || status?.kind === "busy" || !cfg} onClick={launch}>
+                    {status?.kind === "busy" ? "Working…" : `Launch · ${launchFee !== undefined ? eth(Number(launchFee + devWei) / 1e18) : "…"} ETH`}
                   </button>
                 )}
               </div>
-              {problems.length > 0 && <p className="text-right text-[12px] text-muted">{problems[0]}</p>}
+              {problems.length > 0 && !feeError && !devError && <p className="text-right text-[12px] text-muted">{problems[0]}</p>}
               {status && (
                 <p className={`text-right text-[12px] ${status.kind === "err" ? "text-down" : "text-muted"}`}>
                   {status.text}{" "}
@@ -285,9 +334,7 @@ export function CreateForm() {
             <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 text-[12px]">
               <Mini label="Supply">1,000,000,000</Mini>
               <Mini label="Opens at">{startMcap !== undefined ? money(startMcap, usd) : "…"}</Mini>
-              <Mini label="Creator tax">
-                {bps(buyTax * 100)} buy · {bps(sellTax * 100)} sell
-              </Mini>
+              <Mini label="Creator fee">{feeError ? "–" : bps(feeBps)}</Mini>
               <Mini label="Launch fee">{launchFee !== undefined ? `${eth(Number(launchFee) / 1e18)} ETH` : "…"}</Mini>
             </dl>
           </div>
@@ -332,28 +379,17 @@ function Field({ label, count, max, children }: { label: string; count?: number;
   );
 }
 
-function TaxSlider({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
+function EthMark() {
   return (
-    <label className="block rounded-2xl border border-line p-4">
-      <span className="flex items-baseline justify-between">
-        <span className="text-[12px] font-medium text-muted">{label}</span>
-        <span className="num text-[20px] font-bold">{value}%</span>
-      </span>
-      <input type="range" min={0} max={MAX_TAX} step={0.5} value={value} onChange={(e) => onChange(Number(e.target.value))} className="mt-2 w-full accent-[var(--brand)]" />
-      <span className="num flex justify-between text-[10px] text-faint">
-        <span>0%</span>
-        <span>{MAX_TAX}%</span>
-      </span>
-    </label>
-  );
-}
-
-function Row({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <div className="flex justify-between gap-3">
-      <dt className="text-muted">{label}</dt>
-      <dd className="text-right">{children}</dd>
-    </div>
+    <svg width="20" height="20" viewBox="0 0 32 32" aria-hidden>
+      <circle cx="16" cy="16" r="16" fill="#627eea" />
+      <path d="M16 5v8.1l6.9 3.1L16 5Z" fill="#fff" fillOpacity=".6" />
+      <path d="M16 5 9.1 16.2l6.9-3.1V5Z" fill="#fff" />
+      <path d="M16 21.5v5.5l6.9-9.6-6.9 4.1Z" fill="#fff" fillOpacity=".6" />
+      <path d="M16 27v-5.5l-6.9-4.1L16 27Z" fill="#fff" />
+      <path d="m16 20.2 6.9-4-6.9-3.1v7.1Z" fill="#fff" fillOpacity=".2" />
+      <path d="m9.1 16.2 6.9 4v-7.1l-6.9 3.1Z" fill="#fff" fillOpacity=".6" />
+    </svg>
   );
 }
 

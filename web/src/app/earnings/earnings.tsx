@@ -11,7 +11,7 @@ import { ConnectButton } from "@/components/connect-button";
 import { launchpadAbi } from "@/lib/abi";
 import { api } from "@/lib/api";
 import { chain, LAUNCHPAD, txUrl } from "@/lib/config";
-import { bps, eth, money } from "@/lib/format";
+import { creatorFee, eth, money } from "@/lib/format";
 import { useEthUsd } from "@/lib/use-usd";
 
 export function Earnings() {
@@ -44,7 +44,7 @@ export function Earnings() {
       <div className="space-y-6">
         <h1 className="text-[28px] leading-none font-bold sm:text-[32px]">Earnings</h1>
         <div className="card flex flex-col items-start gap-4 p-6">
-          <p className="text-muted">Connect the wallet you launched with to see and claim your tax earnings.</p>
+          <p className="text-muted">Connect the wallet you launched with to see and claim your creator fees.</p>
           <ConnectButton compact />
         </div>
         <Footer />
@@ -92,7 +92,7 @@ export function Earnings() {
                   <span className="font-semibold">{c.symbol}</span> <span className="text-muted">{c.name}</span>
                 </span>
                 <span className="num text-[12px] text-muted">
-                  tax {bps(c.buyTaxBps)}/{bps(c.sellTaxBps)} · volume {money(c.volumeTotal, usd)}
+                  creator fee {creatorFee(c.buyTaxBps, c.sellTaxBps)} · volume {money(c.volumeTotal, usd)}
                 </span>
               </Link>
             </li>
