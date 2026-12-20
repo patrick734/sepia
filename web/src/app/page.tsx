@@ -1,10 +1,10 @@
 import { Suspense } from "react";
-import { Terminal } from "./terminal";
+import { Launches } from "./launches";
 
 export default function Home() {
   return (
     <Suspense>
-      <Terminal />
+      <Launches />
     </Suspense>
   );
 }

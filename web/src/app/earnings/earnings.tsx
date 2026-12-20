@@ -6,14 +6,17 @@ import { useState } from "react";
 import { BaseError } from "viem";
 import { useAccount, usePublicClient, useReadContract, useWriteContract } from "wagmi";
 import { CoinAvatar } from "@/components/coin-avatar";
+import { Footer } from "@/components/footer";
 import { ConnectButton } from "@/components/connect-button";
 import { launchpadAbi } from "@/lib/abi";
 import { api } from "@/lib/api";
 import { chain, LAUNCHPAD, txUrl } from "@/lib/config";
-import { bps, eth } from "@/lib/format";
+import { bps, eth, money } from "@/lib/format";
+import { useEthUsd } from "@/lib/use-usd";
 
 export function Earnings() {
   const { address, chainId } = useAccount();
+  const usd = useEthUsd();
   const client = usePublicClient({ chainId: chain.id });
   const { writeContractAsync } = useWriteContract();
   const [status, setStatus] = useState<{ kind: "busy" | "ok" | "err"; text: string; hash?: string } | null>(null);
@@ -38,24 +41,30 @@ export function Earnings() {
 
   if (!address)
     return (
-      <div className="mx-auto max-w-xl space-y-3 p-6">
-        <p className="text-muted">Connect the wallet you launched with to see and claim your tax earnings.</p>
-        <ConnectButton />
+      <div className="space-y-6">
+        <h1 className="text-[28px] leading-none font-bold sm:text-[32px]">Earnings</h1>
+        <div className="card flex flex-col items-start gap-4 p-6">
+          <p className="text-muted">Connect the wallet you launched with to see and claim your tax earnings.</p>
+          <ConnectButton compact />
+        </div>
+        <Footer />
       </div>
     );
 
   const amount = owed.data ?? 0n;
   return (
-    <div className="mx-auto max-w-3xl space-y-2 p-2">
-      <section className="panel flex flex-wrap items-center justify-between gap-3 p-4">
+    <div className="space-y-6">
+      <h1 className="text-[28px] leading-none font-bold sm:text-[32px]">Earnings</h1>
+      <section className="card flex flex-wrap items-center justify-between gap-4 p-6">
         <div>
           <div className="label">Ready to claim</div>
-          <div className="num text-[24px]">{eth(Number(amount) / 1e18, 5)} ETH</div>
+          <div className="num text-[32px] font-bold">{eth(Number(amount) / 1e18, 5)} ETH</div>
+          {usd && amount > 0n && <div className="num text-muted">{money(Number(amount) / 1e18, usd)}</div>}
         </div>
         {chainId !== chain.id ? (
-          <ConnectButton />
+          <ConnectButton compact />
         ) : (
-          <button className="btn btn-brand h-10 px-5" disabled={amount === 0n || status?.kind === "busy"} onClick={claim}>
+          <button className="btn btn-brand h-11 px-6" disabled={amount === 0n || status?.kind === "busy"} onClick={claim}>
             {status?.kind === "busy" ? "Working…" : "Claim"}
           </button>
         )}
@@ -70,24 +79,26 @@ export function Earnings() {
           </p>
         )}
       </section>
-      <section className="panel">
-        <div className="panel-head">Your coins</div>
-        <ul>
+      <section className="card overflow-hidden">
+        <div className="card-head">
+          <h2 className="card-title">Your coins</h2>
+        </div>
+        <ul className="border-t border-line">
           {mine.data?.map((c) => (
             <li key={c.token}>
-              <Link href={`/coin/${c.token}`} className="flex items-center gap-3 border-b border-line/60 px-3 py-2 hover:bg-panel-2">
-                <CoinAvatar token={c.token} image={c.image} size={32} />
+              <Link href={`/coin/${c.token}`} className="flex items-center gap-3 border-b border-line/70 px-5 py-3 hover:bg-panel-2">
+                <CoinAvatar token={c.token} image={c.image} hash={c.imageHash} size={34} />
                 <span className="flex-1">
                   <span className="font-semibold">{c.symbol}</span> <span className="text-muted">{c.name}</span>
                 </span>
                 <span className="num text-[12px] text-muted">
-                  tax {bps(c.buyTaxBps)}/{bps(c.sellTaxBps)} · vol {eth(c.volumeTotal, 3)} Ξ
+                  tax {bps(c.buyTaxBps)}/{bps(c.sellTaxBps)} · volume {money(c.volumeTotal, usd)}
                 </span>
               </Link>
             </li>
           ))}
           {mine.data?.length === 0 && (
-            <li className="p-3 text-muted">
+            <li className="px-5 py-4 text-muted">
               You haven’t launched a coin from this wallet.{" "}
               <Link href="/create" className="text-brand hover:underline">
                 Launch one
@@ -96,6 +107,7 @@ export function Earnings() {
           )}
         </ul>
       </section>
+      <Footer />
     </div>
   );
 }

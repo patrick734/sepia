@@ -70,6 +70,11 @@ export function openDb(path: string): DatabaseSync {
     CREATE INDEX IF NOT EXISTS trades_token_ts ON trades (token, ts);
     CREATE INDEX IF NOT EXISTS trades_ts ON trades (ts DESC);
     CREATE INDEX IF NOT EXISTS trades_trader ON trades (trader);
+    CREATE TABLE IF NOT EXISTS images (hash TEXT PRIMARY KEY, mime TEXT NOT NULL, bytes BLOB NOT NULL, created_at INTEGER NOT NULL);
+    CREATE TABLE IF NOT EXISTS uploads (
+      id TEXT PRIMARY KEY, image TEXT, x TEXT, telegram TEXT, website TEXT, created_at INTEGER NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS coins_image ON coins (image);
   `);
   return db;
 }

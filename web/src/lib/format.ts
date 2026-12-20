@@ -32,3 +32,17 @@ export function ago(ts: number, now = Date.now() / 1000): string {
 }
 
 export const fromWei = (wei: string | bigint) => Number(BigInt(wei)) / 1e18;
+
+const usdCompact = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", notation: "compact", maximumFractionDigits: 2 });
+const usdSmall = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 });
+
+/** Dollars when the ETH price is known ($1.2M, $840.50), otherwise ETH. */
+export function money(ethAmount: number, ethUsd: number | null | undefined): string {
+  if (!Number.isFinite(ethAmount)) return "–";
+  if (!ethUsd) return `${eth(ethAmount, ethAmount >= 1 ? 2 : 4)} ETH`;
+  const v = ethAmount * ethUsd;
+  if (v !== 0 && Math.abs(v) < 0.01) return "<$0.01";
+  return Math.abs(v) >= 1000 ? usdCompact.format(v) : usdSmall.format(v);
+}
+
+export const compactNum = (n: number) => (Number.isFinite(n) ? compact.format(n) : "–");

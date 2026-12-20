@@ -7,7 +7,7 @@ Sepia is an independent project. It is not made by or affiliated with Ink, Krake
 ```
 contracts/   Foundry: SepiaToken, SepiaLaunchpad (launcher + Uniswap v4 hook), SepiaRouter
 indexer/     Node 22: follows the chain into SQLite, serves JSON + a live event stream
-web/         Next.js: dark trading terminal (coins, live trades, charts, launch, earnings)
+web/         Next.js: launches board, coin pages with charts and trading, two-step launch form, analytics, earnings; light and dark themes
 ```
 
 **Going live on a server:** see [DEPLOY.md](DEPLOY.md) (Ubuntu VPS, systemd, Caddy with automatic HTTPS).
@@ -81,7 +81,17 @@ cp .env.example .env
 npm start
 ```
 
-Set `LAUNCHPAD` and `START_BLOCK` from the deployments file. API: `/coins?sort=new|mcap|volume|active`, `/coins/:token`, `/coins/:token/trades`, `/coins/:token/candles?tf=60`, `/trades`, `/events` (server-sent events).
+Set `LAUNCHPAD` and `START_BLOCK` from the deployments file. API:
+
+- `/coins?sort=trending|mcap|volume|new|active&q=&creator=` (each coin carries a `spark`: market cap after its last 48 trades), `/coins/:token`, `/coins/:token/trades`, `/coins/:token/candles?tf=60`
+- `/trades`, `/traders/:address/trades`, `/stats?range=24h|7d|30d|all` (totals, per-hour or per-day series, top coins), `/price` (ETH/USD), `/events` (server-sent events)
+- `POST /uploads` and `/img/:hash`: coin pictures and links, see below
+
+Optional settings: `ETH_USD` (`coinbase`, `kraken` or `off`; only used to show dollar values), `UPLOADS_PER_HOUR` (per visitor), `HIDE_TOKENS` (comma-separated coins to leave out of every list and page, for takedown requests).
+
+### Coin pictures and links
+
+The launch form sends the picture (shrunk to a 512px square WebP in the browser) and the X, Telegram and website links to `POST /uploads` before the launch transaction. The indexer checks the picture really is a PNG, JPEG, GIF or WebP, normalises the links, and stores them under the SHA-256 of the record. The coin's on-chain `image` field is then `sepia:<that hash>`, so what the site shows is exactly what the creator committed to on chain. Uploads that no launch used are deleted after two days. Coins launched straight from the contract can still use an `https://` or `ipfs://` image link.
 
 ## Site
 
@@ -93,7 +103,7 @@ npm run build
 npm start
 ```
 
-Set `NEXT_PUBLIC_LAUNCHPAD`, `NEXT_PUBLIC_ROUTER` and `NEXT_PUBLIC_API_URL`. Wallets: any browser wallet (EIP-6963). Coin images are links (`https://` or `ipfs://`); coins without one get a generated block pattern.
+Set `NEXT_PUBLIC_LAUNCHPAD`, `NEXT_PUBLIC_ROUTER` and `NEXT_PUBLIC_API_URL`. `NEXT_PUBLIC_SITE_NAME` sets the name shown everywhere. Wallets: any browser wallet (EIP-6963). Coins without a picture get a generated block pattern. Amounts show in dollars when the indexer has an ETH/USD price, otherwise in ETH.
 
 ## Local demo on a fork
 
@@ -105,7 +115,7 @@ In another terminal, deploy with `--rpc-url http://127.0.0.1:8547 --unlocked --s
 
 ```sh
 cd indexer
-RPC_URL=http://127.0.0.1:8547 LAUNCHPAD=<launchpad> ROUTER=<router> npm run seed-fork
+RPC_URL=http://127.0.0.1:8547 LAUNCHPAD=<launchpad> ROUTER=<router> API_URL=http://localhost:8787 npm run seed-fork
 ```
 
 Point the indexer and the site at `http://127.0.0.1:8547`. Move the fork's `deployments/57073.json` out of the repo afterwards so it is never mistaken for a mainnet deployment.

@@ -5,7 +5,7 @@ import { useAccount, useBalance, useConnect, useDisconnect, useSwitchChain } fro
 import { chain } from "@/lib/config";
 import { eth, short } from "@/lib/format";
 
-export function ConnectButton() {
+export function ConnectButton({ compact = false }: { compact?: boolean }) {
   const { address, chainId, isConnected } = useAccount();
   const { connectors, connect, isPending } = useConnect();
   const { disconnect } = useDisconnect();
@@ -22,23 +22,23 @@ export function ConnectButton() {
     return () => document.removeEventListener("mousedown", close);
   }, []);
 
-  if (!mounted) return <div className="h-8 w-32" />;
+  if (!mounted) return <div className="h-9 w-24" />;
 
   if (isConnected && address) {
     if (chainId !== chain.id)
       return (
         <button className="btn btn-warn" onClick={() => switchChain({ chainId: chain.id })}>
-          Switch to {chain.name}
+          {compact ? chain.name : `Switch to ${chain.name}`}
         </button>
       );
     return (
       <div className="relative" ref={ref}>
-        <button className="btn btn-ghost font-mono" onClick={() => setOpen((o) => !o)}>
-          <span className="text-muted">{bal ? `${eth(Number(bal.value) / 1e18, 3)} ETH` : "…"}</span>
+        <button className="btn btn-ghost num justify-between px-3" onClick={() => setOpen((o) => !o)}>
+          {!compact && <span className="text-muted">{bal ? `${eth(Number(bal.value) / 1e18, 3)} ETH` : "…"}</span>}
           <span>{short(address)}</span>
         </button>
         {open && (
-          <div className="menu right-0">
+          <div className={`menu right-0 ${compact ? "top-full mt-2" : "bottom-full mb-2"}`}>
             <button className="menu-item" onClick={() => navigator.clipboard.writeText(address)}>
               Copy address
             </button>
@@ -55,10 +55,10 @@ export function ConnectButton() {
   return (
     <div className="relative" ref={ref}>
       <button className="btn btn-brand" disabled={isPending} onClick={() => setOpen((o) => !o)}>
-        {isPending ? "Connecting…" : "Connect"}
+        {isPending ? "Connecting…" : compact ? "Connect" : "Connect wallet"}
       </button>
       {open && (
-        <div className="menu right-0 w-56">
+        <div className={`menu right-0 w-60 ${compact ? "top-full mt-2" : "bottom-full mb-2"}`}>
           {wallets.length === 0 && <p className="px-3 py-2 text-muted">No browser wallet found. Install one such as MetaMask or Rabby.</p>}
           {wallets.map((c) => (
             <button key={c.uid} className="menu-item flex items-center gap-2" onClick={() => (connect({ connector: c, chainId: chain.id }), setOpen(false))}>

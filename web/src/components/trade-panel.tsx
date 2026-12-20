@@ -97,19 +97,19 @@ export function TradePanel({ token, symbol }: { token: Address; symbol: string }
   const presets = isBuy ? ["0.01", "0.05", "0.1", "0.5"] : ["25", "50", "75", "100"];
 
   return (
-    <section className="panel">
-      <div className="grid grid-cols-2 gap-1 p-2">
+    <section className="card">
+      <div className="grid grid-cols-2 gap-1 p-3 pb-2">
         {(["buy", "sell"] as Side[]).map((s) => (
           <button
             key={s}
-            className={`btn h-9 capitalize ${side === s ? (s === "buy" ? "btn-up" : "btn-down") : "btn-ghost text-muted"}`}
+            className={`btn h-10 capitalize ${side === s ? (s === "buy" ? "btn-up" : "btn-down") : "btn-soft text-muted"}`}
             onClick={() => (setSide(s), setInput(""), setStatus(null))}
           >
             {s}
           </button>
         ))}
       </div>
-      <div className="space-y-3 px-3 pb-3">
+      <div className="space-y-3 px-4 pb-4">
         <div>
           <div className="mb-1 flex justify-between text-[11px] text-muted">
             <span>{isBuy ? "You pay (ETH)" : `You sell (${symbol})`}</span>
@@ -119,12 +119,12 @@ export function TradePanel({ token, symbol }: { token: Address; symbol: string }
               </button>
             )}
           </div>
-          <input className="field num text-[15px]" inputMode="decimal" placeholder="0.0" value={input} onChange={(e) => setInput(e.target.value.replace(",", "."))} />
+          <input className="field num h-12 text-[18px] font-semibold" inputMode="decimal" placeholder="0.0" value={input} onChange={(e) => setInput(e.target.value.replace(",", "."))} />
           <div className="mt-1.5 grid grid-cols-4 gap-1">
             {presets.map((p) => (
               <button
                 key={p}
-                className="btn btn-ghost num h-7 px-0 text-[12px]"
+                className="btn btn-soft num h-8 rounded-lg px-0 text-[12px]"
                 onClick={() => {
                   if (isBuy) setInput(p);
                   else if (tokBal.data !== undefined) setInput(formatEther((tokBal.data * BigInt(p)) / 100n));
@@ -136,7 +136,7 @@ export function TradePanel({ token, symbol }: { token: Address; symbol: string }
           </div>
         </div>
 
-        <dl className="num space-y-1 rounded-md border border-line bg-panel-2 p-2.5 text-[12px]">
+        <dl className="num space-y-1.5 rounded-xl bg-panel-2 p-3 text-[12px]">
           <div className="flex justify-between">
             <dt className="text-muted">You get (about)</dt>
             <dd>{quote.isFetching && !out ? "…" : out !== undefined ? `${isBuy ? tokens(Number(out) / 1e18) : eth(Number(out) / 1e18)} ${isBuy ? symbol : "ETH"}` : "–"}</dd>
@@ -159,7 +159,7 @@ export function TradePanel({ token, symbol }: { token: Address; symbol: string }
             <dt className="text-muted">Max slippage</dt>
             <dd className="flex gap-0.5">
               {SLIPPAGES.map((s) => (
-                <button key={s} className={`tab h-5 px-1.5 text-[11px] ${slip === s ? "tab-on" : ""}`} onClick={() => setSlip(s)}>
+                <button key={s} className={`h-5 rounded-md px-1.5 text-[11px] ${slip === s ? "bg-panel-3 text-text" : "text-muted hover:text-text"}`} onClick={() => setSlip(s)}>
                   {s / 100}%
                 </button>
               ))}
@@ -171,13 +171,15 @@ export function TradePanel({ token, symbol }: { token: Address; symbol: string }
 
         {!address ? (
           <div className="[&_button]:w-full [&>div]:w-full">
-            <ConnectButton />
+            <ConnectButton compact />
           </div>
         ) : chainId !== chain.id ? (
-          <ConnectButton />
+          <div className="[&_button]:w-full [&>div]:w-full">
+            <ConnectButton compact />
+          </div>
         ) : (
           <button
-            className={`btn h-10 w-full ${isBuy ? "btn-up" : "btn-down"}`}
+            className={`btn h-11 w-full ${isBuy ? "btn-up" : "btn-down"}`}
             disabled={!amount || tooMuch || minOut === undefined || status?.kind === "busy"}
             onClick={submit}
           >

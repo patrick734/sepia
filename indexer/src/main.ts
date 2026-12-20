@@ -3,13 +3,15 @@ import { startApi } from "./api.ts";
 import { openDb } from "./db.ts";
 import { loadEnv } from "./env.ts";
 import { follow, makeClient, type Feed } from "./sync.ts";
+import { startUsd } from "./usd.ts";
 
 const env = loadEnv();
 const db = openDb(env.DB_PATH);
 const feed: Feed = new EventEmitter();
 feed.setMaxListeners(10_000);
-const server = startApi(env, db, feed);
 const stop = new AbortController();
+const usd = startUsd(env, stop.signal);
+const server = startApi(env, db, feed, usd);
 
 for (const sig of ["SIGINT", "SIGTERM"] as const) {
   process.on(sig, () => {

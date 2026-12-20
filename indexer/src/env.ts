@@ -14,6 +14,16 @@ const schema = z.object({
   HOST: z.string().default("127.0.0.1"),
   PORT: z.coerce.number().int().default(8787),
   CORS_ORIGINS: z.string().default("http://localhost:3000").transform((s) => s.split(",").map((o) => o.trim())),
+  // Where the ETH/USD price shown next to ETH amounts comes from ("off" shows ETH only)
+  ETH_USD: z.enum(["coinbase", "kraken", "off"]).default("coinbase"),
+  // Coin images and links people can upload, per visitor per hour
+  UPLOADS_PER_HOUR: z.coerce.number().int().min(0).default(30),
+  // Coins to leave out of every list and page (comma-separated token addresses), e.g. after a takedown request
+  HIDE_TOKENS: z
+    .string()
+    .default("")
+    .transform((s) => s.split(",").map((a) => a.trim().toLowerCase()).filter(Boolean))
+    .refine((l) => l.every((a) => /^0x[0-9a-f]{40}$/.test(a)), "must be comma-separated 0x addresses"),
 });
 
 export type Env = z.infer<typeof schema>;
