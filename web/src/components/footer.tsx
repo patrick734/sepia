@@ -33,7 +33,7 @@ export function Footer() {
         <FooterCol title="Legal">
           <Link href="/terms">Terms of use</Link>
           <Link href="/privacy">Privacy policy</Link>
-          <Link href="/docs#risks">Risks</Link>
+          <Link href="/docs#before-you-trade">Before you trade</Link>
         </FooterCol>
         <FooterCol title="On chain">
           <Ext href={addressUrl(LAUNCHPAD)}>Launchpad contract</Ext>
@@ -42,8 +42,7 @@ export function Footer() {
         </FooterCol>
       </div>
       <p className="mt-10 text-[11px] leading-relaxed text-muted">
-        Coins launched here are made by their creators, not by {SITE_NAME}. Nothing on this site is financial advice. Trading coins is risky and you can lose
-        everything you put in.
+        Coins launched here are made by their creators, not by {SITE_NAME}. Nothing on this site is financial advice.
       </p>
     </footer>
   );

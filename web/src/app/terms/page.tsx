@@ -102,7 +102,7 @@ export default function TermsPage() {
       <h2 id="risks">Risks you accept</h2>
       <p>By using the site you accept that:</p>
       <ul>
-        <li>the price of a coin can fall to zero, quickly, and most new coins lose most or all of their value;</li>
+        <li>coin prices are volatile and can change sharply and quickly;</li>
         <li>smart contracts can contain bugs; the {SITE_NAME} contracts have not been independently audited;</li>
         <li>networks, wallets and websites can fail, be slow or be attacked, and transactions can fail or cost more than expected;</li>
         <li>laws and regulation of crypto assets can change and may affect you;</li>

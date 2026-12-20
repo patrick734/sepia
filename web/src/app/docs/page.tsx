@@ -17,7 +17,7 @@ const TOC = [
   { id: "pictures", label: "Pictures and links" },
   { id: "operators", label: "What the operators can change" },
   { id: "contracts", label: "Contracts" },
-  { id: "risks", label: "Risks" },
+  { id: "before-you-trade", label: "Before you trade" },
   { id: "faq", label: "FAQ" },
 ];
 
@@ -183,13 +183,13 @@ export default function DocsPage() {
         </li>
       </ul>
       <div className="callout">
-        The contracts have not had an independent audit yet. Use amounts you can afford to lose.
+        The contracts have not had an independent audit yet.
       </div>
 
-      <h2 id="risks">Risks</h2>
+      <h2 id="before-you-trade">Before you trade</h2>
       <ul>
         <li>Anyone can launch a coin. A coin&apos;s name, picture or links do not mean any person, brand or project is behind it.</li>
-        <li>Most new coins lose most or all of their value. Prices can move fast and liquidity can be thin.</li>
+        <li>Prices of new coins move fast in both directions. Check the chart, the trades and the creator before you buy.</li>
         <li>Creators can sell the coins they bought in the opening buy at any time.</li>
         <li>Smart contracts can have bugs. Transactions on {chain.name} are final and cannot be reversed.</li>
         <li>You are responsible for your wallet, your keys, and the taxes and laws that apply to you.</li>
