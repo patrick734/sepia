@@ -1,0 +1,23 @@
+[Unit]
+Description=Sepia site (Next.js on 127.0.0.1:3000)
+After=network-online.target sepia-indexer.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=sepia
+Group=sepia
+WorkingDirectory=/opt/sepia/web
+Environment=NODE_ENV=production
+Environment=NEXT_TELEMETRY_DISABLED=1
+ExecStart=/opt/sepia/web/node_modules/.bin/next start -H 127.0.0.1 -p 3000
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/sepia/web/.next
+
+[Install]
+WantedBy=multi-user.target

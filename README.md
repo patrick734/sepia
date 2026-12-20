@@ -10,10 +10,12 @@ indexer/     Node 22: follows the chain into SQLite, serves JSON + a live event 
 web/         Next.js: dark trading terminal (coins, live trades, charts, launch, earnings)
 ```
 
+**Going live on a server:** see [DEPLOY.md](DEPLOY.md) (Ubuntu VPS, systemd, Caddy with automatic HTTPS).
+
 ## How a launch works
 
 1. `SepiaLaunchpad.launch` mints a fixed 1,000,000,000 supply ERC-20 (no owner, no mint, no tax code in the token).
-2. It opens an ETH/coin Uniswap v4 pool at the configured starting price (`START_TICK`, about 1.5 ETH market cap by default).
+2. It opens an ETH/coin Uniswap v4 pool at the configured starting price (`START_TICK`, about 3 ETH market cap by default).
 3. The whole supply goes in as one-sided liquidity from that price upwards. The launchpad owns the position and has no way to remove it, so the liquidity is locked for good.
 4. Optionally the creator buys in the same transaction (the dev buy, capped by `MAX_DEV_BUY_WEI`).
 

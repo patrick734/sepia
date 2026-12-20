@@ -189,7 +189,7 @@ export function startApi(env: Env, db: DatabaseSync, feed: Feed) {
     }
     send(res, 404, { error: "not found" });
   });
-  server.listen(env.PORT, () => console.log(`api on :${env.PORT}`));
+  server.listen(env.PORT, env.HOST, () => console.log(`api on ${env.HOST}:${env.PORT}`));
   return server;
 }
 

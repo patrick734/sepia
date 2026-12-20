@@ -1,0 +1,23 @@
+[Unit]
+Description=Sepia indexer (Ink launches and trades -> SQLite + API on 127.0.0.1:8787)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=sepia
+Group=sepia
+WorkingDirectory=/opt/sepia/indexer
+ExecStart=/usr/bin/node --disable-warning=ExperimentalWarning --env-file=.env --import tsx src/main.ts
+Restart=always
+RestartSec=5
+KillSignal=SIGTERM
+TimeoutStopSec=20
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/sepia/indexer/data
+
+[Install]
+WantedBy=multi-user.target

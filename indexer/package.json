@@ -5,7 +5,7 @@
   "description": "Reads Sepia launches and trades from Ink into SQLite and serves them to the site",
   "engines": { "node": ">=22.13" },
   "scripts": {
-    "start": "node --disable-warning=ExperimentalWarning --import tsx src/main.ts",
+    "start": "node --disable-warning=ExperimentalWarning --env-file-if-exists=.env --import tsx src/main.ts",
     "seed-fork": "tsx scripts/seed-fork.ts",
     "typecheck": "tsc --noEmit",
     "test": "tsx --test test/*.test.ts"
