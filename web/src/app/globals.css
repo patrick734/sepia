@@ -1,0 +1,52 @@
+@import "tailwindcss";
+
+/* Dark trading terminal: near-black panels, hairline borders, mono numbers, one warm sepia accent. */
+@theme {
+  --color-bg: #07080a;
+  --color-panel: #0c0e11;
+  --color-panel-2: #12151a;
+  --color-line: #1c2027;
+  --color-line-2: #262b33;
+  --color-text: #e4e6e9;
+  --color-muted: #7c838d;
+  --color-brand: #d6a46a;
+  --color-brand-ink: #1a1108;
+  --color-up: #34d399;
+  --color-down: #f6606e;
+  --color-warn: #f2c14e;
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+@layer base {
+  html { color-scheme: dark; }
+  body { @apply bg-bg text-text antialiased; font-size: 13px; }
+  ::selection { background: color-mix(in srgb, var(--color-brand) 35%, transparent); }
+  * { scrollbar-width: thin; scrollbar-color: var(--color-line-2) transparent; }
+  input, textarea, select { @apply outline-none; }
+  :focus-visible { outline: 1px solid var(--color-brand); outline-offset: 1px; }
+}
+
+@layer components {
+  .panel { @apply rounded-md border border-line bg-panel; }
+  .panel-head { @apply flex h-9 items-center justify-between gap-2 border-b border-line px-3 text-[11px] font-medium uppercase tracking-wider text-muted; }
+  .num { @apply font-mono tabular-nums; }
+  .btn { @apply inline-flex h-8 items-center justify-center gap-2 rounded-md px-3 text-[13px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-brand { @apply bg-brand text-brand-ink hover:brightness-110; }
+  .btn-ghost { @apply border border-line bg-panel-2 hover:border-line-2; }
+  .btn-warn { @apply bg-warn text-black; }
+  .btn-up { @apply bg-up text-black hover:brightness-110; }
+  .btn-down { @apply bg-down text-black hover:brightness-110; }
+  .field { @apply w-full rounded-md border border-line bg-panel-2 px-3 py-2 placeholder:text-muted/60 focus:border-brand/60; }
+  .label { @apply mb-1 block text-[11px] font-medium uppercase tracking-wider text-muted; }
+  .chip { @apply inline-flex items-center gap-1 rounded border border-line bg-panel-2 px-1.5 py-0.5 text-[11px] text-muted; }
+  .menu { @apply absolute top-full z-50 mt-1 min-w-40 rounded-md border border-line-2 bg-panel-2 py-1 shadow-xl shadow-black/50; }
+  .menu-item { @apply block w-full px-3 py-1.5 text-left hover:bg-line; }
+  .tab { @apply h-7 rounded px-2.5 text-[12px] text-muted hover:text-text; }
+  .tab-on { @apply bg-panel-2 text-text; }
+}
+
+@keyframes flash-up { from { background: color-mix(in srgb, var(--color-up) 18%, transparent); } }
+@keyframes flash-down { from { background: color-mix(in srgb, var(--color-down) 18%, transparent); } }
+.flash-up { animation: flash-up 1.2s ease-out; }
+.flash-down { animation: flash-down 1.2s ease-out; }
