@@ -25,13 +25,13 @@ All fees are taken in ETH by the launchpad, which is the pool's hook:
 | --- | --- | --- |
 | Platform fee | Treasury | Owner sets it, up to 2%. Each coin keeps the rate it launched with. |
 | Buy tax / sell tax | Coin creator | Set at launch, up to 10% each. The creator can lower them, never raise them. |
-| Anti-sniper fee | Treasury | Buys only. Starts at `SNIPE_BPS` at launch, falls to zero over `SNIPE_WINDOW_SECONDS`. It goes to the treasury so a creator gains nothing by sniping their own coin. |
+| Anti-sniper fee | Treasury | Buys only. Starts at `SNIPE_BPS` (99% by default) at launch, falls to zero over `SNIPE_WINDOW_SECONDS`. The whole fee on a buy never passes 99%; the anti-sniper part shrinks to fit. It goes to the treasury so a creator gains nothing by sniping their own coin. |
 
 Fees are booked as the PoolManager's ETH claim tokens and paid out with `claim(account)`, which anyone can call; the ETH always goes to `account`. Only exact-input swaps are accepted. Coins trade through `SepiaRouter`, or Uniswap's own Universal Router and Quoter.
 
 ## Status
 
-- 21 Foundry tests (including a fuzz test) pass against the real Uniswap v4 contracts on a fork of Ink mainnet.
+- 23 Foundry tests (including a fuzz test) pass against the real Uniswap v4 contracts on a fork of Ink mainnet.
 - The deploy script, a launch, a buy and a sell were rehearsed on a local fork of Ink mainnet.
 - **Not audited.** Get an independent audit before putting real money through it.
 - Uniswap v4 is not officially deployed on Ink Sepolia, so testing uses a fork of mainnet.

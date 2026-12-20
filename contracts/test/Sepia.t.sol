@@ -233,6 +233,47 @@ contract SepiaTest is Test {
         assertEq(s, 0, "sells never pay it");
     }
 
+    function set99() internal {
+        SepiaLaunchpad.Config memory c = cfg();
+        c.snipeBps = 9_900;
+        vm.prank(owner);
+        pad.setConfig(c);
+    }
+
+    function test_antiSnipe99_totalNeverPassesCap() public {
+        set99();
+        uint256 t0 = block.timestamp;
+        address token = launch(1_000, 1_000, 0.001 ether); // max tax: anti-sniper trimmed to 88%
+        (uint256 p, uint256 c, uint256 s) = pad.currentFees(token, true);
+        assertEq(p + c + s, 9_900, "99% in total at the launch second");
+        assertEq(s, 8_800);
+
+        uint256 before = pad.owed(treasury);
+        uint256 got = buy(alice, token, 1 ether);
+        assertGt(got, 0, "a sniper still gets something, just very little");
+        assertEq(pad.owed(treasury) - before, 0.89 ether, "1% platform + 88% anti-sniper");
+        assertEq(pad.owed(creator), 0.1 ether);
+
+        vm.warp(t0 + 30);
+        (,, s) = pad.currentFees(token, true);
+        assertEq(s, 4_950, "half of 99% halfway through");
+        vm.warp(t0 + 60);
+        (,, s) = pad.currentFees(token, true);
+        assertEq(s, 0);
+    }
+
+    function test_antiSnipe99_noTax() public {
+        set99();
+        address token = launch(0, 0, 0.001 ether);
+        (uint256 p, uint256 c, uint256 s) = pad.currentFees(token, true);
+        assertEq(s, 9_800, "trimmed by the 1% platform fee");
+        assertEq(p + c + s, 9_900);
+        uint256 early = buy(alice, token, 0.5 ether);
+        vm.warp(block.timestamp + 61);
+        uint256 later = buy(bob, token, 0.5 ether);
+        assertGt(later, early * 50, "waiting out the window is far cheaper");
+    }
+
     function test_quoterMatchesRouter() public {
         address token = launch(300, 500, 0.001 ether);
         vm.warp(block.timestamp + 61);
@@ -362,6 +403,12 @@ contract SepiaTest is Test {
     function test_configLimits() public {
         SepiaLaunchpad.Config memory c = cfg();
         c.platformBps = 201;
+        vm.prank(owner);
+        vm.expectRevert(SepiaLaunchpad.BadConfig.selector);
+        pad.setConfig(c);
+
+        c = cfg();
+        c.snipeBps = 9_901;
         vm.prank(owner);
         vm.expectRevert(SepiaLaunchpad.BadConfig.selector);
         pad.setConfig(c);

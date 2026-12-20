@@ -33,8 +33,9 @@ import {SepiaToken} from "./SepiaToken.sol";
 ///   - platform fee: a small cut for the treasury, fixed per coin at launch;
 ///   - creator tax: a buy tax and a sell tax the creator chooses at launch (up to MAX_TAX_BPS each), which the creator
 ///     can lower later but never raise;
-///   - anti-sniper fee: an extra fee on buys that starts at `snipeBps` at launch and falls to zero over `snipeWindow`
-///     seconds. It goes to the treasury, not the creator, so a creator gains nothing by sniping their own coin.
+///   - anti-sniper fee: an extra fee on buys that starts at `snipeBps` (up to 99%) at launch and falls to zero over
+///     `snipeWindow` seconds; the total fee on a buy is capped at 99%. It goes to the treasury, not the creator, so a
+///     creator gains nothing by sniping their own coin.
 /// Fees are held as the PoolManager's ETH claim tokens (ERC-6909), so taking a fee never moves ETH mid-swap and never
 /// depends on how much ETH the PoolManager holds. `claim` turns them back into ETH. Only exact-input swaps are supported.
 contract SepiaLaunchpad is IHooks, IUnlockCallback, Ownable2Step {
@@ -51,7 +52,8 @@ contract SepiaLaunchpad is IHooks, IUnlockCallback, Ownable2Step {
     uint16 public constant BPS = 10_000;
     uint16 public constant MAX_TAX_BPS = 1_000; // 10% per side
     uint16 public constant MAX_PLATFORM_BPS = 200; // 2%
-    uint16 public constant MAX_SNIPE_BPS = 8_000; // 80% at the launch second
+    uint16 public constant MAX_SNIPE_BPS = 9_900; // 99% at the launch second
+    uint16 public constant MAX_TOTAL_FEE_BPS = 9_900; // platform + tax + anti-sniper never take more than 99% of a trade
     uint32 public constant MAX_SNIPE_WINDOW = 600; // 10 minutes
     address public constant DEAD = 0x000000000000000000000000000000000000dEaD;
     uint256 internal constant ETH_ID = 0; // ERC-6909 id of native ETH in the PoolManager
@@ -438,10 +440,14 @@ contract SepiaLaunchpad is IHooks, IUnlockCallback, Ownable2Step {
         if (c.creator == address(0)) revert UnknownCoin();
     }
 
+    /// The anti-sniper fee right now: falls linearly from `snipeBps` to zero over the window, and is trimmed so that
+    /// platform fee + buy tax + anti-sniper fee never exceed MAX_TOTAL_FEE_BPS (a buy always gets something).
     function _snipeBps(Coin memory c) internal view returns (uint256) {
         uint256 elapsed = block.timestamp - c.launchedAt;
         if (elapsed >= c.snipeWindow) return 0;
-        return uint256(c.snipeBps) * (c.snipeWindow - elapsed) / c.snipeWindow;
+        uint256 snipe = uint256(c.snipeBps) * (c.snipeWindow - elapsed) / c.snipeWindow;
+        uint256 room = MAX_TOTAL_FEE_BPS - c.platformBps - c.buyTaxBps; // at most 200 + 1000, so never negative
+        return snipe < room ? snipe : room;
     }
 
     /// @return toPlatform platform fee plus any anti-sniper fee; @return toCreator the creator tax.
