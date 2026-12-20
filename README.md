@@ -103,7 +103,7 @@ npm run build
 npm start
 ```
 
-Set `NEXT_PUBLIC_LAUNCHPAD`, `NEXT_PUBLIC_ROUTER` and `NEXT_PUBLIC_API_URL`. `NEXT_PUBLIC_SITE_NAME` sets the name shown everywhere. Wallets: any browser wallet (EIP-6963). Coins without a picture get a generated block pattern. Amounts show in dollars when the indexer has an ETH/USD price, otherwise in ETH.
+Set `NEXT_PUBLIC_LAUNCHPAD`, `NEXT_PUBLIC_ROUTER` and `NEXT_PUBLIC_API_URL`. `NEXT_PUBLIC_SITE_NAME` sets the name shown everywhere. `NEXT_PUBLIC_SITE_URL` (e.g. https://inklaunch.fun) is used for share previews and the sitemap. Optional `NEXT_PUBLIC_OPERATOR`, `NEXT_PUBLIC_CONTACT_EMAIL`, `NEXT_PUBLIC_GOVERNING_LAW`, `NEXT_PUBLIC_X_URL` and `NEXT_PUBLIC_TELEGRAM_URL` fill in the Terms, Privacy and footer. Pages: /docs (fees read live from the contract), /terms, /privacy, plus a first-visit welcome that asks people to accept the Terms. Logo files for socials are in `web/public/brand/`. Wallets: any browser wallet (EIP-6963). Coins without a picture get a generated block pattern. Amounts show in dollars when the indexer has an ETH/USD price, otherwise in ETH.
 
 ## Local demo on a fork
 

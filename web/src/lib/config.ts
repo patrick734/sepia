@@ -13,6 +13,15 @@ function address(name: string, value: string | undefined): Address {
 }
 
 export const SITE_NAME = process.env.NEXT_PUBLIC_SITE_NAME || "inkLaunch";
+/** Public address of the site, e.g. https://inklaunch.fun. Used for share previews and the sitemap. */
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "").replace(/\/$/, "");
+
+/** Who runs the site and how to reach them. All optional; the legal pages and footer adapt to what is set. */
+export const OPERATOR = process.env.NEXT_PUBLIC_OPERATOR || "";
+export const CONTACT_EMAIL = process.env.NEXT_PUBLIC_CONTACT_EMAIL || "";
+export const GOVERNING_LAW = process.env.NEXT_PUBLIC_GOVERNING_LAW || "";
+export const X_URL = process.env.NEXT_PUBLIC_X_URL || "";
+export const TELEGRAM_URL = process.env.NEXT_PUBLIC_TELEGRAM_URL || "";
 
 export const CHAIN_ID = Number(need("NEXT_PUBLIC_CHAIN_ID", process.env.NEXT_PUBLIC_CHAIN_ID));
 export const RPC_URL = need("NEXT_PUBLIC_RPC_URL", process.env.NEXT_PUBLIC_RPC_URL);

@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { chain, SITE_NAME } from "@/lib/config";
+import { chain } from "@/lib/config";
 import { useLiveFeed } from "@/lib/use-feed";
 import { ConnectButton } from "./connect-button";
 import { ChartIcon, PlusIcon, RocketIcon, WalletIcon } from "./icons";
-import { Logo } from "./logo";
+import { Logo, Wordmark } from "./logo";
 import { SearchBox } from "./search-box";
 import { ThemeToggle } from "./theme-toggle";
 
@@ -15,6 +15,12 @@ export const NAV = [
   { href: "/", label: "Launches", short: "Launches", Icon: RocketIcon },
   { href: "/analytics", label: "Analytics", short: "Analytics", Icon: ChartIcon },
   { href: "/earnings", label: "Earnings", short: "Earnings", Icon: WalletIcon },
+];
+
+const SMALL_LINKS = [
+  { href: "/docs", label: "Docs" },
+  { href: "/terms", label: "Terms" },
+  { href: "/privacy", label: "Privacy" },
 ];
 
 export const isActive = (path: string, href: string) => (href === "/" ? path === "/" || path.startsWith("/coin/") : path.startsWith(href));
@@ -28,7 +34,7 @@ export function Sidebar() {
       <aside className="fixed inset-y-0 left-0 z-40 hidden w-[216px] flex-col border-r border-line bg-bg px-3 py-4 lg:flex">
         <Link href="/" className="mb-5 flex items-center gap-2 px-2">
           <Logo size={22} />
-          <span className="text-[16px] font-bold tracking-tight">{SITE_NAME}</span>
+          <Wordmark className="text-[16px]" />
         </Link>
         <SearchBox />
         <nav className="mt-4 space-y-0.5">
@@ -44,6 +50,13 @@ export function Sidebar() {
           ))}
         </nav>
         <div className="mt-auto space-y-3">
+          <div className="flex gap-3 px-2 text-[12px] text-muted">
+            {SMALL_LINKS.map(({ href, label }) => (
+              <Link key={href} href={href} className={`hover:text-text ${path.startsWith(href) ? "text-text" : ""}`}>
+                {label}
+              </Link>
+            ))}
+          </div>
           <div className="flex items-center justify-between px-1 text-[12px] text-muted">
             <span className="flex items-center gap-1.5" title={live ? "Live updates on" : "Reconnecting to live updates"}>
               <span className={`size-1.5 rounded-full ${live ? "bg-up" : "bg-warn"}`} />
@@ -60,7 +73,7 @@ export function Sidebar() {
       <header className="sticky top-0 z-40 flex h-14 items-center gap-3 border-b border-line bg-bg/90 px-4 backdrop-blur lg:hidden">
         <Link href="/" className="flex items-center gap-2">
           <Logo size={20} />
-          <span className="text-[15px] font-bold tracking-tight">{SITE_NAME}</span>
+          <Wordmark className="text-[15px]" />
         </Link>
         <div className="ml-auto flex items-center gap-2">
           <ThemeToggle />

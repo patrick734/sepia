@@ -1,9 +1,20 @@
-/** The mark: a single drop of ink in the accent colour. */
+"use client";
+
+import { useId } from "react";
+import { GlassMark, splitName } from "@/lib/brand-mark";
+import { SITE_NAME } from "@/lib/config";
+
 export function Logo({ size = 22 }: { size?: number }) {
+  const id = useId().replace(/:/g, "");
+  return <GlassMark id={`mark${id}`} size={size} />;
+}
+
+export function Wordmark({ className = "" }: { className?: string }) {
+  const [a, b] = splitName(SITE_NAME);
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden className="shrink-0">
-      <path d="M12 2.5c3.6 4.6 7 8.6 7 12.3A7 7 0 0 1 5 14.8c0-3.7 3.4-7.7 7-12.3Z" fill="var(--brand)" />
-      <path d="M8.6 15.4a3.6 3.6 0 0 0 3.4 3.3" stroke="var(--brand-ink)" strokeWidth="1.6" strokeLinecap="round" fill="none" />
-    </svg>
+    <span className={`font-bold tracking-tight ${className}`}>
+      {a}
+      {b && <span className="text-brand">{b}</span>}
+    </span>
   );
 }

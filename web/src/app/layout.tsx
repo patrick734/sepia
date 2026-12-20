@@ -3,13 +3,18 @@ import { GeistMono } from "geist/font/mono";
 import { GeistSans } from "geist/font/sans";
 import { Providers } from "@/components/providers";
 import { Sidebar } from "@/components/sidebar";
-import { SITE_NAME } from "@/lib/config";
+import { Welcome } from "@/components/welcome";
+import { chain, SITE_NAME, SITE_URL } from "@/lib/config";
 import { themeScript } from "@/lib/theme";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: `${SITE_NAME} · launch coins on Ink`, template: `%s · ${SITE_NAME}` },
-  description: "Launch a coin on Ink straight into a locked Uniswap v4 pool, with creator taxes paid in ETH.",
+  ...(SITE_URL ? { metadataBase: new URL(SITE_URL) } : {}),
+  title: { default: `${SITE_NAME} · launch coins on ${chain.name}`, template: `%s · ${SITE_NAME}` },
+  description: `Launch a coin on ${chain.name} straight into a Uniswap v4 pool with locked liquidity, and earn creator fees in ETH.`,
+  applicationName: SITE_NAME,
+  openGraph: { type: "website", siteName: SITE_NAME },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {
@@ -31,6 +36,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <main className="lg:pl-[216px]">
             <div className="mx-auto w-full max-w-[1180px] px-4 pt-6 pb-24 sm:px-6 lg:pt-10 lg:pb-10">{children}</div>
           </main>
+          <Welcome />
         </Providers>
       </body>
     </html>

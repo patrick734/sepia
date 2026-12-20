@@ -124,3 +124,23 @@ export const CheckIcon = (p: P) => (
     <path d="m5.5 12.5 4 4 9-9" />
   </I>
 );
+export const LockIcon = (p: P) => (
+  <I {...p}>
+    <rect x="5" y="10.5" width="14" height="10" rx="3" />
+    <path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" />
+  </I>
+);
+export const ShieldIcon = (p: P) => (
+  <I {...p}>
+    <path d="M12 3.5 19 6v5.5c0 4.3-3 7.6-7 9-4-1.4-7-4.7-7-9V6l7-2.5Z" />
+    <path d="m9 12 2.2 2.2L15.5 10" />
+  </I>
+);
+export const CoinsIcon = (p: P) => (
+  <I {...p}>
+    <ellipse cx="9.5" cy="8" rx="5.5" ry="3" />
+    <path d="M4 8v4c0 1.7 2.5 3 5.5 3M4 12v4c0 1.7 2.5 3 5.5 3" />
+    <ellipse cx="15" cy="14" rx="5" ry="2.7" />
+    <path d="M10 14v3.3c0 1.5 2.2 2.7 5 2.7s5-1.2 5-2.7V14" />
+  </I>
+);
