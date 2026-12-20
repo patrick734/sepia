@@ -8,7 +8,7 @@ const schema = z.object({
   LAUNCHPAD: addr.transform((a) => a as `0x${string}`),
   START_BLOCK: z.coerce.bigint(),
   CONFIRMATIONS: z.coerce.bigint().default(2n),
-  BATCH_BLOCKS: z.coerce.bigint().default(2000n),
+  BATCH_BLOCKS: z.coerce.bigint().default(1000n),
   POLL_MS: z.coerce.number().int().min(200).default(1500),
   DB_PATH: z.string().default("./data/sepia.db"),
   HOST: z.string().default("127.0.0.1"),

@@ -22,6 +22,8 @@ export function Earnings() {
   const [status, setStatus] = useState<{ kind: "busy" | "ok" | "err"; text: string; hash?: string } | null>(null);
 
   const owed = useReadContract({ address: LAUNCHPAD, abi: launchpadAbi, functionName: "owed", args: [address!], query: { enabled: !!address, refetchInterval: 10_000 } });
+  const treasury = useReadContract({ address: LAUNCHPAD, abi: launchpadAbi, functionName: "treasury" });
+  const isTreasury = !!address && !!treasury.data && treasury.data.toLowerCase() === address.toLowerCase();
   const mine = useQuery({ queryKey: ["coins", "mine", address], enabled: !!address, queryFn: () => api.coins("new", { creator: address!.toLowerCase(), limit: 200 }) });
 
   async function claim() {
@@ -57,9 +59,10 @@ export function Earnings() {
       <h1 className="text-[28px] leading-none font-bold sm:text-[32px]">Earnings</h1>
       <section className="card flex flex-wrap items-center justify-between gap-4 p-6">
         <div>
-          <div className="label">Ready to claim</div>
+          <div className="label">{isTreasury ? "Ready to claim · platform and creator fees" : "Ready to claim"}</div>
           <div className="num text-[32px] font-bold">{eth(Number(amount) / 1e18, 5)} ETH</div>
           {usd && amount > 0n && <div className="num text-muted">{money(Number(amount) / 1e18, usd)}</div>}
+          {isTreasury && <div className="mt-1 text-[12px] text-muted">This wallet is the platform treasury: launch fees, platform fees and anti-sniper fees build up here.</div>}
         </div>
         {chainId !== chain.id ? (
           <ConnectButton compact />

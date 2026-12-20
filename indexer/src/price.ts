@@ -13,6 +13,14 @@ export function priceFromTick(tick: number): number {
   return 1 / Math.pow(1.0001, tick);
 }
 
+/** ETH per whole token right after the creator's opening buy. The launch puts the whole supply in one position from
+ *  the lowest tick up to the start tick, so taking a fraction f of the supply moves sqrt(tokens per ETH) down by
+ *  (1 - f) (the lowest tick's price is negligible next to the start price). */
+export function priceAfterOpeningBuy(startTick: number, tokensWei: bigint): number {
+  const f = Number(tokensWei) / 1e18 / SUPPLY_TOKENS;
+  return priceFromTick(startTick) / Math.pow(1 - f, 2);
+}
+
 export const mcapEth = (priceEth: number) => priceEth * SUPPLY_TOKENS;
 
 export const weiToEth = (wei: bigint) => Number(wei) / 1e18;

@@ -1,12 +1,14 @@
 import { EventEmitter } from "node:events";
 import { startApi } from "./api.ts";
-import { openDb } from "./db.ts";
+import { backfillOpeningBuys, openDb } from "./db.ts";
 import { loadEnv } from "./env.ts";
 import { follow, makeClient, type Feed } from "./sync.ts";
 import { startUsd } from "./usd.ts";
 
 const env = loadEnv();
 const db = openDb(env.DB_PATH);
+const backfilled = backfillOpeningBuys(db);
+if (backfilled) console.log(`stored ${backfilled} opening buys as trades`);
 const feed: Feed = new EventEmitter();
 feed.setMaxListeners(10_000);
 const stop = new AbortController();

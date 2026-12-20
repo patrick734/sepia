@@ -1,6 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
 import { mkdirSync } from "node:fs";
 import { dirname } from "node:path";
+import { priceAfterOpeningBuy, weiToEth } from "./price.ts";
 
 export type CoinRow = {
   token: string;
@@ -77,6 +78,66 @@ export function openDb(path: string): DatabaseSync {
     CREATE INDEX IF NOT EXISTS coins_image ON coins (image);
   `);
   return db;
+}
+
+/** The creator's opening buy happens inside the launch transaction, which emits no Trade event for it, so it is
+ *  stored as the coin's first trade, with the id `<launch tx>:open`. */
+export function openingBuyRow(c: {
+  token: string; creator: string; launched_block: number; launched_at: number; launch_tx: string;
+  dev_buy_eth: string; dev_buy_tokens: string; platform_bps: number; start_tick: number;
+}): TradeRow | null {
+  const wei = BigInt(c.dev_buy_eth);
+  if (wei === 0n) return null;
+  return {
+    id: `${c.launch_tx}:open`,
+    token: c.token,
+    block: c.launched_block,
+    ts: c.launched_at,
+    tx: c.launch_tx,
+    trader: c.creator,
+    is_buy: 1,
+    eth: weiToEth(wei),
+    eth_wei: wei.toString(),
+    tokens: c.dev_buy_tokens,
+    platform_fee: ((wei * BigInt(c.platform_bps)) / 10_000n).toString(),
+    creator_fee: "0",
+    price: priceAfterOpeningBuy(c.start_tick, BigInt(c.dev_buy_tokens)),
+  };
+}
+
+/** Stores a trade and updates its coin's totals. Returns false if the trade was already stored.
+ *  Trades arrive in chain order, so each sets the coin's price; an opening buy stored late (`late`) only sets it
+ *  while the coin has no other trades. */
+export function saveTrade(db: DatabaseSync, row: TradeRow, late = false): boolean {
+  const r = db
+    .prepare(`INSERT OR IGNORE INTO trades VALUES (
+      $id, $token, $block, $ts, $tx, $trader, $isBuy, $eth, $ethWei, $tokens, $pf, $cf, $price)`)
+    .run({
+      $id: row.id, $token: row.token, $block: row.block, $ts: row.ts, $tx: row.tx, $trader: row.trader,
+      $isBuy: row.is_buy, $eth: row.eth, $ethWei: row.eth_wei, $tokens: row.tokens, $pf: row.platform_fee,
+      $cf: row.creator_fee, $price: row.price,
+    });
+  if (!r.changes) return false;
+  db.prepare(`UPDATE coins SET volume_eth = volume_eth + $eth, trades = trades + 1,
+      last_price = CASE WHEN $late = 0 OR trades = 0 THEN $price ELSE last_price END,
+      last_trade_at = MAX(last_trade_at, $ts) WHERE token = $token`).run({ $eth: row.eth, $ts: row.ts, $price: row.price, $token: row.token, $late: late ? 1 : 0 });
+  return true;
+}
+
+/** Adds the opening buy as a trade for coins indexed before opening buys were stored as trades. */
+export function backfillOpeningBuys(db: DatabaseSync): number {
+  const rows = db
+    .prepare(`SELECT * FROM coins WHERE dev_buy_eth != '0'
+      AND NOT EXISTS (SELECT 1 FROM trades t WHERE t.id = coins.launch_tx || ':open')`)
+    .all() as unknown as Parameters<typeof openingBuyRow>[0][];
+  let n = 0;
+  tx(db, () => {
+    for (const c of rows) {
+      const row = openingBuyRow(c);
+      if (row && saveTrade(db, row, true)) n++;
+    }
+  });
+  return n;
 }
 
 export function getCursor(db: DatabaseSync): bigint | undefined {

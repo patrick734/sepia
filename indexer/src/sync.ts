@@ -2,12 +2,13 @@ import { EventEmitter } from "node:events";
 import type { DatabaseSync } from "node:sqlite";
 import { createPublicClient, fallback, http, parseEventLogs, type Log, type PublicClient } from "viem";
 import { launchpadAbi } from "./abi.ts";
-import { getCursor, setCursor, tx, type TradeRow } from "./db.ts";
+import { getCursor, openingBuyRow, saveTrade, setCursor, tx, type TradeRow } from "./db.ts";
 import type { Env } from "./env.ts";
 import { priceFromSqrt, priceFromTick, weiToEth } from "./price.ts";
 
 export type Feed = EventEmitter<{ trade: [TradeRow & { symbol: string }]; launch: [{ token: string }] }>;
 
+const CAP_RESET_MS = 15 * 60_000;
 const EVENTS = ["Launched", "Trade", "TaxesLowered", "CreatorChanged"] as const;
 
 export function makeClient(env: Env): PublicClient {
@@ -20,7 +21,11 @@ export function makeClient(env: Env): PublicClient {
 export async function follow(env: Env, db: DatabaseSync, client: PublicClient, feed: Feed, signal: AbortSignal) {
   const chainId = await client.getChainId();
   if (chainId !== env.CHAIN_ID) throw new Error(`RPC is on chain ${chainId}, expected ${env.CHAIN_ID}`);
+  // Blocks per log request. A refusal halves it and caps it below the refused size for a while, so an RPC with a
+  // smaller limit is not asked again every round; a one-off refusal is forgotten after CAP_RESET_MS.
   let batch = env.BATCH_BLOCKS;
+  let cap = env.BATCH_BLOCKS;
+  let cappedAt = 0;
 
   while (!signal.aborted) {
     try {
@@ -37,12 +42,16 @@ export async function follow(env: Env, db: DatabaseSync, client: PublicClient, f
       } catch (e) {
         if (batch > 1n) {
           batch = batch / 2n;
+          cap = batch;
+          cappedAt = Date.now();
           console.warn(`log request refused, trying ${batch} blocks at a time:`, short(e));
           continue;
         }
         throw e;
       }
       await store(db, client, logs, to, feed);
+      if (cap < env.BATCH_BLOCKS && Date.now() - cappedAt > CAP_RESET_MS) cap = env.BATCH_BLOCKS;
+      if (batch < cap) batch = batch * 2n < cap ? batch * 2n : cap;
       if (to === head) await sleep(env.POLL_MS, signal);
     } catch (e) {
       if (signal.aborted) break;
@@ -76,10 +85,6 @@ export async function store(db: DatabaseSync, client: PublicClient, raw: Log[], 
     const insertCoin = db.prepare(`INSERT OR IGNORE INTO coins VALUES (
       $token, $creator, $name, $symbol, $image, $description, $buy, $sell, $platform, $snipe, $window, $tick,
       $pool, $block, $ts, $tx, $devEth, $devTokens, $price, $price, 0, 0, $ts)`);
-    const insertTrade = db.prepare(`INSERT OR IGNORE INTO trades VALUES (
-      $id, $token, $block, $ts, $tx, $trader, $isBuy, $eth, $ethWei, $tokens, $pf, $cf, $price)`);
-    const bump = db.prepare(`UPDATE coins SET last_price = $price, volume_eth = volume_eth + $eth,
-      trades = trades + 1, last_trade_at = $ts WHERE token = $token`);
     const taxes = db.prepare("UPDATE coins SET buy_tax_bps = $buy, sell_tax_bps = $sell WHERE token = $token");
     const creator = db.prepare("UPDATE coins SET creator = $to WHERE token = $token");
     const symbolOf = db.prepare("SELECT symbol FROM coins WHERE token = ?");
@@ -110,7 +115,21 @@ export async function store(db: DatabaseSync, client: PublicClient, raw: Log[], 
           $devTokens: a.devBuyTokens.toString(),
           $price: priceFromTick(a.startTick),
         });
-        if (r.changes) newCoins.push(token);
+        if (r.changes) {
+          newCoins.push(token);
+          const open = openingBuyRow({
+            token,
+            creator: a.creator.toLowerCase(),
+            launched_block: Number(l.blockNumber),
+            launched_at: ts,
+            launch_tx: l.transactionHash,
+            dev_buy_eth: a.devBuyEth.toString(),
+            dev_buy_tokens: a.devBuyTokens.toString(),
+            platform_bps: a.platformBps,
+            start_tick: a.startTick,
+          });
+          if (open && saveTrade(db, open)) newTrades.push({ ...open, symbol: a.symbol });
+        }
       } else if (l.eventName === "Trade") {
         const a = l.args;
         const token = a.token.toLowerCase();
@@ -129,23 +148,7 @@ export async function store(db: DatabaseSync, client: PublicClient, raw: Log[], 
           creator_fee: a.creatorFee.toString(),
           price: priceFromSqrt(a.sqrtPriceX96),
         };
-        const r = insertTrade.run({
-          $id: row.id,
-          $token: token,
-          $block: row.block,
-          $ts: ts,
-          $tx: row.tx,
-          $trader: row.trader,
-          $isBuy: row.is_buy,
-          $eth: row.eth,
-          $ethWei: row.eth_wei,
-          $tokens: row.tokens,
-          $pf: row.platform_fee,
-          $cf: row.creator_fee,
-          $price: row.price,
-        });
-        if (r.changes) {
-          bump.run({ $price: row.price, $eth: row.eth, $ts: ts, $token: token });
+        if (saveTrade(db, row)) {
           const s = symbolOf.get(token) as { symbol: string } | undefined;
           newTrades.push({ ...row, symbol: s?.symbol ?? "?" });
         }
