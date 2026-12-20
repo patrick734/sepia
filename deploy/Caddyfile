@@ -1,7 +1,7 @@
 # Sepia behind Caddy: one domain, automatic HTTPS.
 #   https://DOMAIN/       -> the site      (127.0.0.1:3000)
 #   https://DOMAIN/api/*  -> the indexer   (127.0.0.1:8787), live events stream unbuffered
-# Replace sepia.example.com with your domain.
+# Replace sepia.example.com with your domain. www. redirects to the bare domain.
 
 sepia.example.com {
 	handle_path /api/* {
@@ -21,4 +21,8 @@ sepia.example.com {
 		Referrer-Policy "strict-origin-when-cross-origin"
 		X-Frame-Options "DENY"
 	}
+}
+
+www.sepia.example.com {
+	redir https://sepia.example.com{uri} permanent
 }

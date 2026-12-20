@@ -12,7 +12,7 @@ function address(name: string, value: string | undefined): Address {
   return getAddress(v);
 }
 
-export const SITE_NAME = process.env.NEXT_PUBLIC_SITE_NAME || "Sepia";
+export const SITE_NAME = process.env.NEXT_PUBLIC_SITE_NAME || "inkLaunch";
 
 export const CHAIN_ID = Number(need("NEXT_PUBLIC_CHAIN_ID", process.env.NEXT_PUBLIC_CHAIN_ID));
 export const RPC_URL = need("NEXT_PUBLIC_RPC_URL", process.env.NEXT_PUBLIC_RPC_URL);

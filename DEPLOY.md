@@ -13,7 +13,8 @@ Contracts are deployed once, from the same server. Every command block below is 
 ## Before you start
 
 - A VPS with at least 2 GB RAM (the site build needs it; on 1 GB, add swap first, see the end).
-- A domain or subdomain with an **A record pointing at the VPS IP** (Caddy needs this to get the HTTPS certificate).
+- A domain or subdomain with an **A record pointing at the VPS IP** (Caddy needs this to get the HTTPS certificate). Add the same record for `www`. Remove any parking records, including AAAA ones.
+- On Lightsail: attach a **static IP** before setting DNS (the default IP changes when the instance stops), and open **HTTPS (443)** in the instance's firewall next to SSH and HTTP.
 - On Ink mainnet: a **deployer wallet** with a little ETH for gas, an **owner** address (use a multisig, e.g. Safe) and a **treasury** address for platform fees.
 - An independent audit of the contracts before real money goes through them.
 
@@ -138,7 +139,7 @@ Replace `sepia.yourdomain.com` with your domain:
 ```sh
 DOMAIN=sepia.yourdomain.com
 cp /opt/sepia/deploy/Caddyfile /etc/caddy/Caddyfile
-sed -i "s/sepia.example.com/$DOMAIN/" /etc/caddy/Caddyfile
+sed -i "s/sepia.example.com/$DOMAIN/g" /etc/caddy/Caddyfile
 systemctl reload caddy
 curl -s https://$DOMAIN/api/health
 ```
