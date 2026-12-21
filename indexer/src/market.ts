@@ -114,6 +114,28 @@ export function readCandles(json: any) {
     .sort((x, y) => x.t - y.t);
 }
 
+/** Recent trades of a pool, newest first, each seen from the coin's side (a buy is the coin being bought). */
+export function readTrades(json: any, coin: string) {
+  const rows: any[] = Array.isArray(json?.data) ? json.data : [];
+  return rows
+    .map((r) => {
+      const a = r?.attributes ?? {};
+      const bought = String(a.to_token_address ?? "").toLowerCase() === coin;
+      return {
+        tx: String(a.tx_hash ?? ""),
+        ts: Math.floor(Date.parse(a.block_timestamp) / 1000),
+        side: bought ? ("buy" as const) : ("sell" as const),
+        usd: num(a.volume_in_usd),
+        amount: num(bought ? a.to_token_amount : a.from_token_amount),
+        priceUsd: num(bought ? a.price_to_in_usd : a.price_from_in_usd),
+        trader: String(a.tx_from_address ?? "").toLowerCase(),
+        odd: a.is_anomalous === true,
+      };
+    })
+    .filter((t) => /^0x[0-9a-f]{64}$/i.test(t.tx) && Number.isFinite(t.ts) && /^0x[0-9a-f]{40}$/.test(t.trader))
+    .sort((x, y) => y.ts - x.ts);
+}
+
 class Busy extends Error {}
 
 export const POOL_ID = /^0x(?:[0-9a-f]{40}|[0-9a-f]{64})$/;
@@ -177,6 +199,7 @@ export function startMarket(env: Env, fetcher: typeof fetch = fetch) {
       if (!p) throw new HttpError(404, "pool not found");
       return p;
     },
+    trades: (id: string, coin: string) => load(`${net}/pools/${id}/trades`, 15_000, (j) => readTrades(j, coin)),
     /** Pools trading a token, busiest first. */
     tokenPools: (address: string) => load(`${net}/tokens/${address}/pools?${INCLUDE}&page=1`, 60_000, pools),
     /** Candles for one side of the pair, in dollars. */

@@ -66,4 +66,10 @@ export function usdPrice(n: number | null | undefined): string {
 
 /** Dollars, compact when large ($12.3K); "–" when unknown. */
 export const usd = (n: number | null | undefined) =>
-  n === null || n === undefined || !Number.isFinite(n) ? "–" : Math.abs(n) >= 1000 ? usdCompact.format(n) : usdSmall.format(n);
+  n === null || n === undefined || !Number.isFinite(n)
+    ? "–"
+    : n !== 0 && Math.abs(n) < 0.01
+      ? "<$0.01"
+      : Math.abs(n) >= 1000
+        ? usdCompact.format(n)
+        : usdSmall.format(n);

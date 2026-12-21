@@ -109,6 +109,8 @@ export type Pool = {
   /** Launched on this site: trade it through the launchpad. */
   launchpad: boolean;
 };
+/** A recent trade in a market pool, from the coin's side. */
+export type PoolTrade = { tx: string; ts: number; side: "buy" | "sell"; usd: number | null; amount: number | null; priceUsd: number | null; trader: string; odd: boolean };
 export type PoolList = "trending" | "new" | "top";
 export type TerminalInfo = { market: boolean; network: string; trading: boolean; feeBps: number };
 
@@ -167,6 +169,7 @@ export const api = {
   searchPools: (q: string) => get<Pool[]>(`/market/search?q=${encodeURIComponent(q)}`),
   pool: (id: string) => get<Pool>(`/market/pools/${id}`),
   tokenPools: (token: string) => get<Pool[]>(`/market/tokens/${token}/pools`),
+  poolTrades: (id: string) => get<PoolTrade[]>(`/market/pools/${id}/trades`),
   poolCandles: (id: string, tf: number, side: "base" | "quote") => get<Candle[]>(`/market/pools/${id}/candles?tf=${tf}&token=${side}`),
   swapPrice: (a: SwapAsk) => get<SwapAnswer>(`/swap/price?${swapQuery(a)}`),
   swapQuote: (a: SwapAsk) => get<SwapAnswer>(`/swap/quote?${swapQuery(a)}`),

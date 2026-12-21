@@ -9,6 +9,7 @@ import { Change } from "@/components/change";
 import { CoinAvatar } from "@/components/coin-avatar";
 import { Footer } from "@/components/footer";
 import { CheckIcon, CopyIcon } from "@/components/icons";
+import { PoolTrades } from "@/components/pool-trades";
 import { SwapPanel } from "@/components/swap-panel";
 import { api, type Pool } from "@/lib/api";
 import { addressUrl, chain, SITE_NAME } from "@/lib/config";
@@ -102,6 +103,9 @@ export function PoolView({ id }: { id: string }) {
         <div className="order-2 min-w-0 lg:order-1">
           <div className="h-[460px]">
             <PoolChart id={p.address} side={p.flipped ? "quote" : "base"} />
+          </div>
+          <div className="mt-5 h-[480px]">
+            <PoolTrades id={p.address} symbol={p.coin.symbol} />
           </div>
         </div>
         <aside className="order-1 space-y-5 lg:order-2">

@@ -183,6 +183,16 @@ export function startApi(env: Env, db: DatabaseSync, feed: Feed, usd: () => UsdP
       return p;
     }],
 
+    [
+      /^\/market\/pools\/(0x[0-9a-fA-F]+)\/trades$/,
+      async (m) => {
+        const id = poolId(m[1]!);
+        const pool = await market.pool(id);
+        if (env.HIDE_TOKENS.includes(pool.coin.address)) throw new HttpError(404, "pool not found");
+        return market.trades(id, pool.coin.address);
+      },
+    ],
+
     [/^\/market\/tokens\/(0x[0-9a-fA-F]{40})\/pools$/, async (m) => marketOut(await market.tokenPools(m[1]!.toLowerCase()))],
 
     [

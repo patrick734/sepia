@@ -212,3 +212,24 @@ test("missing pictures come from the explorer on a later read", async () => {
   assert.equal(asked.length, 2, "answers are remembered");
   assert.equal(startIcons(env({ EXPLORER_API_URL: "" }), fetcher).get(COIN), null);
 });
+
+test("pool trades are read from the coin's side", async () => {
+  const { readTrades } = await import("../src/market.ts");
+  const tx = (n: number) => "0x" + String(n).padStart(64, "0");
+  const json = {
+    data: [
+      { attributes: { tx_hash: tx(1), block_timestamp: "2026-12-21T07:00:00Z", tx_from_address: TAKER, from_token_address: "0x0000000000000000000000000000000000000000", to_token_address: COIN, from_token_amount: "0.01", to_token_amount: "5000", price_to_in_usd: "0.003", price_from_in_usd: "1500", volume_in_usd: "15" } },
+      { attributes: { tx_hash: tx(2), block_timestamp: "2026-12-21T07:05:00Z", tx_from_address: TAKER, from_token_address: COIN, to_token_address: WETH, from_token_amount: "2000", to_token_amount: "0.004", price_from_in_usd: "0.0029", price_to_in_usd: "1500", volume_in_usd: "6", is_anomalous: true } },
+      { attributes: { tx_hash: "bad", block_timestamp: "2026-12-21T07:06:00Z", tx_from_address: TAKER } },
+    ],
+  };
+  const t = readTrades(json, COIN);
+  assert.equal(t.length, 2, "malformed rows are dropped");
+  assert.equal(t[0]!.side, "sell", "newest first");
+  assert.equal(t[0]!.amount, 2000);
+  assert.equal(t[0]!.priceUsd, 0.0029);
+  assert.equal(t[0]!.odd, true);
+  assert.equal(t[1]!.side, "buy");
+  assert.equal(t[1]!.amount, 5000);
+  assert.equal(t[1]!.usd, 15);
+});
