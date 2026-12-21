@@ -58,13 +58,13 @@ export function PoolView({ id }: { id: string }) {
     <div className="space-y-5">
       <section className="card p-5">
         <div className="flex flex-wrap items-start gap-4">
-          <CoinAvatar token={p.base.address} image={p.base.image ?? ""} size={60} rounded="rounded-2xl" />
+          <CoinAvatar token={p.coin.address} image={p.picture.image ?? ""} hash={p.picture.hash} size={60} rounded="rounded-2xl" />
           <div className="min-w-0 flex-1">
             <h1 className="flex flex-wrap items-baseline gap-x-2 text-[22px] leading-tight font-bold sm:text-[26px]">
-              {p.base.symbol} <span className="text-[15px] font-medium text-muted">/ {p.quote.symbol}</span>
+              {p.coin.symbol} <span className="text-[15px] font-medium text-muted">/ {p.against.symbol}</span>
             </h1>
             <div className="mt-1.5 flex flex-wrap items-center gap-2 text-[12px] text-muted">
-              <span className="max-w-[240px] truncate">{p.base.name}</span>
+              <span className="max-w-[240px] truncate">{p.coin.name}</span>
               <span className="chip py-0">{p.dex}</span>
               <Copy label="Token" value={coin} />
               <Copy label="Pair" value={p.address} />
@@ -101,17 +101,17 @@ export function PoolView({ id }: { id: string }) {
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_360px]">
         <div className="order-2 min-w-0 lg:order-1">
           <div className="h-[460px]">
-            <PoolChart id={p.address} />
+            <PoolChart id={p.address} side={p.flipped ? "quote" : "base"} />
           </div>
         </div>
         <aside className="order-1 space-y-5 lg:order-2">
           {p.launchpad ? (
             <section className="card p-5 text-[13px]">
               <p>
-                {p.base.symbol} was launched on {SITE_NAME}. Trade it on its coin page, where the creator and platform fees are taken by the launchpad contract.
+                {p.coin.symbol} was launched on {SITE_NAME}. Trade it on its coin page, where the creator and platform fees are taken by the launchpad contract.
               </p>
               <Link href={`/coin/${p.coin.address}`} className="btn btn-brand mt-4 w-full">
-                Trade {p.base.symbol}
+                Trade {p.coin.symbol}
               </Link>
             </section>
           ) : info.data?.trading ? (
@@ -127,11 +127,11 @@ export function PoolView({ id }: { id: string }) {
   );
 }
 
-function PoolChart({ id }: { id: string }) {
+function PoolChart({ id, side }: { id: string; side: "base" | "quote" }) {
   const [tf, setTf] = useState(300);
   const { data, error } = useQuery({
-    queryKey: ["pool-candles", id, tf],
-    queryFn: () => api.poolCandles(id, tf),
+    queryKey: ["pool-candles", id, tf, side],
+    queryFn: () => api.poolCandles(id, tf, side),
     refetchInterval: tf < 3600 ? 30_000 : 120_000,
     retry: 3,
     retryDelay: (n) => 2_000 * 2 ** n,

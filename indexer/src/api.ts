@@ -3,6 +3,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { getCursor, type CoinRow, type TradeRow } from "./db.ts";
 import type { Env } from "./env.ts";
 import { HttpError } from "./http-error.ts";
+import type { Icons } from "./icons.ts";
 import { LISTS, POOL_ID, TIMEFRAMES as MARKET_TFS, type List, type Market, type PoolOut } from "./market.ts";
 import { candles, mcapEth } from "./price.ts";
 import { readSwapRequest, type Swaps } from "./swap.ts";
@@ -106,20 +107,30 @@ const CHAIN_ORDER_DESC = "block DESC, CAST(substr(id, 68) AS INTEGER) DESC";
 
 const RANGES = { "24h": DAY, "7d": 7 * DAY, "30d": 30 * DAY, all: 0 } as const;
 
-export function startApi(env: Env, db: DatabaseSync, feed: Feed, usd: () => UsdPrice, market: Market, swaps: Swaps) {
+export function startApi(env: Env, db: DatabaseSync, feed: Feed, usd: () => UsdPrice, market: Market, swaps: Swaps, icons: Icons) {
   const now = () => Math.floor(Date.now() / 1000);
   const hidden = JSON.stringify(env.HIDE_TOKENS);
   const coinParams = () => ({ $since: now() - DAY, $hour: now() - HOUR, $hidden: hidden });
   const sparkStmt = db.prepare(`SELECT price FROM trades WHERE token = ? ORDER BY ${CHAIN_ORDER_DESC} LIMIT ${SPARK_POINTS}`);
   const allowUpload = rateLimiter(env.UPLOADS_PER_HOUR);
   const allowSwap = rateLimiter(env.SWAPS_PER_HOUR);
-  const ourCoins = db.prepare("SELECT token FROM coins WHERE token IN (SELECT value FROM json_each(?))");
+  const ourCoins = db.prepare(`SELECT c.token, c.image, u.image AS hash FROM coins c
+    LEFT JOIN uploads u ON c.image LIKE 'sepia:%' AND u.id = substr(c.image, 7)
+    WHERE c.token IN (SELECT value FROM json_each(?))`);
 
-  /** Market pools without hidden coins, each marked when its coin was launched here. */
+  /**
+   * Market pools without hidden coins. Each gets the coin's picture: for coins launched here the one their
+   * creator gave at launch, otherwise GeckoTerminal's, then the explorer's.
+   */
   const marketOut = (pools: PoolOut[]) => {
     const kept = pools.filter((p) => !env.HIDE_TOKENS.includes(p.coin.address));
-    const ours = new Set((ourCoins.all(JSON.stringify(kept.map((p) => p.coin.address))) as { token: string }[]).map((r) => r.token));
-    return kept.map((p) => ({ ...p, launchpad: ours.has(p.coin.address) }));
+    const rows = ourCoins.all(JSON.stringify(kept.map((p) => p.coin.address))) as { token: string; image: string; hash: string | null }[];
+    const ours = new Map(rows.map((r) => [r.token, r]));
+    return kept.map((p) => {
+      const own = ours.get(p.coin.address);
+      const picture = own ? { image: own.image, hash: own.hash } : { image: p.coin.image ?? icons.get(p.coin.address), hash: null };
+      return { ...p, launchpad: !!own, picture };
+    });
   };
   const poolId = (raw: string) => {
     const id = raw.toLowerCase();
@@ -179,7 +190,9 @@ export function startApi(env: Env, db: DatabaseSync, feed: Feed, usd: () => UsdP
       (m, q) => {
         const tf = int(q, "tf", 300, 60, 86400);
         if (!(tf in MARKET_TFS)) throw new HttpError(400, "tf must be 60, 300, 900, 3600, 14400 or 86400");
-        return market.candles(poolId(m[1]!), tf);
+        const side = q.get("token") ?? "base";
+        if (side !== "base" && side !== "quote") throw new HttpError(400, "token must be base or quote");
+        return market.candles(poolId(m[1]!), tf, side);
       },
     ],
 

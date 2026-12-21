@@ -2,6 +2,7 @@ import { EventEmitter } from "node:events";
 import { startApi } from "./api.ts";
 import { backfillOpeningBuys, openDb } from "./db.ts";
 import { loadEnv } from "./env.ts";
+import { startIcons } from "./icons.ts";
 import { startMarket } from "./market.ts";
 import { startSwaps } from "./swap.ts";
 import { follow, makeClient, type Feed } from "./sync.ts";
@@ -16,7 +17,7 @@ feed.setMaxListeners(10_000);
 const stop = new AbortController();
 const usd = startUsd(env, stop.signal);
 const client = makeClient(env);
-const server = startApi(env, db, feed, usd, startMarket(env), startSwaps(env, client));
+const server = startApi(env, db, feed, usd, startMarket(env), startSwaps(env, client), startIcons(env));
 
 for (const sig of ["SIGINT", "SIGTERM"] as const) {
   process.on(sig, () => {

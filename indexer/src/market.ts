@@ -36,8 +36,8 @@ const num = (v: unknown) => {
   return Number.isFinite(n) ? n : null;
 };
 
-/** Only https pictures, and not GeckoTerminal's "missing" placeholder. */
-const image = (v: unknown) => (typeof v === "string" && /^https:\/\/[^\s"'<>]+$/.test(v) && !/missing/i.test(v) ? v : null);
+/** Only https or ipfs pictures, and not GeckoTerminal's "missing" placeholder. */
+export const image = (v: unknown) => (typeof v === "string" && /^(https|ipfs):\/\/[^\s"'<>]+$/.test(v) && !/missing\.png/i.test(v) ? v : null);
 
 function token(rel: any, included: Map<string, any>): Token {
   const id: string = rel?.data?.id ?? "";
@@ -58,20 +58,31 @@ function poolOut(p: any, included: Map<string, any>, weth: string) {
   const tx24 = a.transactions?.h24 ?? {};
   const change = a.price_change_percentage ?? {};
   const vol = a.volume_usd ?? {};
+  // A pair quoted the other way round (ETH / COIN): everything shown is about the coin, so take the quote side.
+  const flipped = isEth(base.address, weth) && !isEth(quote.address, weth);
+  const side = (v: unknown) => (flipped ? null : num(v));
+  const move = (v: unknown) => {
+    const c = pctOf(v);
+    return c === null || !flipped ? c : c <= -1 ? null : 1 / (1 + c) - 1;
+  };
   return {
     address: String(a.address ?? "").toLowerCase(),
     name: String(a.name ?? `${base.symbol} / ${quote.symbol}`),
     dex: String(dex),
     base,
     quote,
-    /** The token the terminal buys and sells with ETH: the base, unless the base is wrapped ETH. */
-    coin: isEth(base.address, weth) && !isEth(quote.address, weth) ? quote : base,
-    priceUsd: num(a.base_token_price_usd),
-    priceEth: num(a.base_token_price_native_currency),
-    fdvUsd: num(a.fdv_usd),
-    mcapUsd: num(a.market_cap_usd),
+    /** The token the terminal shows, buys and sells: the base, unless the base is ETH. */
+    coin: flipped ? quote : base,
+    /** The other side of the pair. */
+    against: flipped ? base : quote,
+    flipped,
+    priceUsd: num(flipped ? a.quote_token_price_usd : a.base_token_price_usd),
+    priceEth: num(flipped ? a.quote_token_price_native_currency : a.base_token_price_native_currency),
+    // GeckoTerminal only gives these for the base token
+    fdvUsd: side(a.fdv_usd),
+    mcapUsd: side(a.market_cap_usd),
     liquidityUsd: num(a.reserve_in_usd),
-    change: { m5: pctOf(change.m5), h1: pctOf(change.h1), h6: pctOf(change.h6), h24: pctOf(change.h24) },
+    change: { m5: move(change.m5), h1: move(change.h1), h6: move(change.h6), h24: move(change.h24) },
     volume: { m5: num(vol.m5), h1: num(vol.h1), h6: num(vol.h6), h24: num(vol.h24) },
     txns24h: { buys: num(tx24.buys) ?? 0, sells: num(tx24.sells) ?? 0 },
     createdAt: a.pool_created_at ? Math.floor(Date.parse(a.pool_created_at) / 1000) || null : null,
@@ -168,9 +179,10 @@ export function startMarket(env: Env, fetcher: typeof fetch = fetch) {
     },
     /** Pools trading a token, busiest first. */
     tokenPools: (address: string) => load(`${net}/tokens/${address}/pools?${INCLUDE}&page=1`, 60_000, pools),
-    candles: (id: string, tf: number) => {
+    /** Candles for one side of the pair, in dollars. */
+    candles: (id: string, tf: number, side: "base" | "quote") => {
       const [frame, aggregate] = TIMEFRAMES[tf]!;
-      return load(`${net}/pools/${id}/ohlcv/${frame}?aggregate=${aggregate}&limit=300&currency=usd`, tf < 3600 ? 30_000 : 120_000, readCandles);
+      return load(`${net}/pools/${id}/ohlcv/${frame}?aggregate=${aggregate}&limit=300&currency=usd&token=${side}`, tf < 3600 ? 30_000 : 120_000, readCandles);
     },
   };
 }

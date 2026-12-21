@@ -162,3 +162,53 @@ test("trading is off without a 0x key", async () => {
   assert.equal(s.config().trading, false);
   await assert.rejects(s.price({ side: "buy", token: COIN, amount: "1", taker: null, slippageBps: 100 }), (e: HttpError) => e.status === 404);
 });
+
+test("a pair quoted as ETH / COIN shows the coin's side", () => {
+  const json = {
+    data: [
+      {
+        id: "ink_x",
+        attributes: {
+          address: "0x00000000000000000000000000000000000000aa",
+          base_token_price_usd: "1500",
+          quote_token_price_usd: "0.002",
+          quote_token_price_native_currency: "0.0000013",
+          fdv_usd: "185000000000",
+          price_change_percentage: { h24: "100" },
+        },
+        relationships: {
+          base_token: { data: { id: "ink_0x0000000000000000000000000000000000000000" } },
+          quote_token: { data: { id: `ink_${COIN}` } },
+          dex: { data: { id: "uniswap-v4-ink" } },
+        },
+      },
+    ],
+    included: [{ id: `ink_${COIN}`, type: "token", attributes: { address: COIN, symbol: "BEAST", name: "Beast", image_url: "https://img.example/beast.png" } }],
+  };
+  const [p] = readPools(json, WETH);
+  assert.equal(p!.flipped, true);
+  assert.equal(p!.coin.symbol, "BEAST");
+  assert.equal(p!.coin.image, "https://img.example/beast.png");
+  assert.equal(p!.against.address, "0x0000000000000000000000000000000000000000");
+  assert.equal(p!.priceUsd, 0.002, "the coin's price, not ETH's");
+  assert.equal(p!.fdvUsd, null, "GeckoTerminal's FDV is ETH's here");
+  assert.ok(Math.abs(p!.change.h24! - -0.5) < 1e-12, "ETH doubling against the coin is the coin halving");
+});
+
+test("missing pictures come from the explorer on a later read", async () => {
+  const { startIcons } = await import("../src/icons.ts");
+  const asked: string[] = [];
+  const fetcher = (async (u: string | URL) => {
+    asked.push(String(u));
+    if (String(u).endsWith(COIN)) return new Response(JSON.stringify({ icon_url: "https://img.example/c.png" }));
+    return new Response(JSON.stringify({ icon_url: "javascript:alert(1)" }));
+  }) as typeof fetch;
+  const icons = startIcons(env(), fetcher);
+  assert.equal(icons.get(COIN), null, "first read starts the lookup");
+  assert.equal(icons.get("0x9999999999999999999999999999999999999999"), null);
+  await new Promise((r) => setTimeout(r, 20));
+  assert.equal(icons.get(COIN), "https://img.example/c.png");
+  assert.equal(icons.get("0x9999999999999999999999999999999999999999"), null, "only https or ipfs pictures");
+  assert.equal(asked.length, 2, "answers are remembered");
+  assert.equal(startIcons(env({ EXPLORER_API_URL: "" }), fetcher).get(COIN), null);
+});

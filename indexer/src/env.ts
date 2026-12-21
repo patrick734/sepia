@@ -30,6 +30,8 @@ const schema = z.object({
   MARKET_NETWORK: z.string().regex(/^[a-z0-9-]*$/).default("ink"),
   // Requests to that API per minute, shared by all visitors (answers are cached); the free API allows about 30
   MARKET_CALLS_PER_MIN: z.coerce.number().int().min(1).default(25),
+  // Blockscout explorer whose coin pictures fill in when GeckoTerminal has none ("" to skip)
+  EXPLORER_API_URL: z.string().default("https://explorer.inkonchain.com").transform((s) => s.replace(/\/+$/, "")),
   // Wrapped ETH on the chain; a pair quoted the other way round trades its other token
   WETH: addr.default("0x4200000000000000000000000000000000000006").transform((a) => a.toLowerCase() as `0x${string}`),
 

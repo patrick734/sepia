@@ -89,8 +89,14 @@ export type Pool = {
   dex: string;
   base: MarketToken;
   quote: MarketToken;
-  /** What the terminal buys and sells with ETH. */
+  /** The coin this pair is about, which the terminal shows, buys and sells. */
   coin: MarketToken;
+  /** The other side of the pair (ETH, USDC, …). */
+  against: MarketToken;
+  /** Quoted as ETH / COIN: charts use the quote side. */
+  flipped: boolean;
+  /** The coin's picture: the one uploaded here for coins launched here, otherwise from market data or the explorer. */
+  picture: { image: string | null; hash: string | null };
   priceUsd: number | null;
   priceEth: number | null;
   fdvUsd: number | null;
@@ -161,7 +167,7 @@ export const api = {
   searchPools: (q: string) => get<Pool[]>(`/market/search?q=${encodeURIComponent(q)}`),
   pool: (id: string) => get<Pool>(`/market/pools/${id}`),
   tokenPools: (token: string) => get<Pool[]>(`/market/tokens/${token}/pools`),
-  poolCandles: (id: string, tf: number) => get<Candle[]>(`/market/pools/${id}/candles?tf=${tf}`),
+  poolCandles: (id: string, tf: number, side: "base" | "quote") => get<Candle[]>(`/market/pools/${id}/candles?tf=${tf}&token=${side}`),
   swapPrice: (a: SwapAsk) => get<SwapAnswer>(`/swap/price?${swapQuery(a)}`),
   swapQuote: (a: SwapAsk) => get<SwapAnswer>(`/swap/quote?${swapQuery(a)}`),
   imageUrl: (hash: string) => `${API_URL}/img/${hash}`,

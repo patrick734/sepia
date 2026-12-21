@@ -6,17 +6,21 @@ import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Change } from "@/components/change";
 import { CoinAvatar } from "@/components/coin-avatar";
+import { CoinTable } from "@/components/coin-table";
 import { Footer } from "@/components/footer";
 import { SearchIcon } from "@/components/icons";
 import { api, type Pool, type PoolList } from "@/lib/api";
 import { chain, SITE_NAME } from "@/lib/config";
 import { ago, compactNum, usd, usdPrice } from "@/lib/format";
 import { useNow } from "@/lib/use-feed";
+import { useEthUsd } from "@/lib/use-usd";
 
-const TABS: { id: PoolList; label: string }[] = [
+type Tab = PoolList | "launchpad";
+const TABS: { id: Tab; label: string }[] = [
   { id: "trending", label: "Trending" },
   { id: "new", label: "New pairs" },
   { id: "top", label: "Top volume" },
+  { id: "launchpad", label: SITE_NAME },
 ];
 const PAGE_SIZE = 20;
 const MAX_PAGES = 10;
@@ -24,7 +28,8 @@ const MAX_PAGES = 10;
 export const poolHref = (p: Pool) => (p.launchpad ? `/coin/${p.coin.address}` : `/terminal/${p.address}`);
 
 export function TerminalView() {
-  const [tab, setTab] = useState<PoolList>("trending");
+  const [tab, setTab] = useState<Tab>("trending");
+  const usd = useEthUsd();
   const asked = useSearchParams().get("q") ?? "";
   const [input, setInput] = useState(asked);
   const [q, setQ] = useState(asked.trim());
@@ -46,11 +51,18 @@ export function TerminalView() {
   });
   const lists = useInfiniteQuery({
     queryKey: ["pools", tab],
-    queryFn: ({ pageParam }) => api.pools(tab, pageParam),
+    queryFn: ({ pageParam }) => api.pools(tab as PoolList, pageParam),
     initialPageParam: 1,
     getNextPageParam: (last, all) => (last.length >= PAGE_SIZE && all.length < MAX_PAGES ? all.length + 1 : undefined),
     refetchInterval: 30_000,
-    enabled: q.length < 2,
+    enabled: q.length < 2 && tab !== "launchpad",
+  });
+  // Coins launched here, from this site's own indexer: they can be missing from market data for a while.
+  const ours = useQuery({
+    queryKey: ["terminal-ours", q.length >= 2 ? q : ""],
+    queryFn: () => (q.length >= 2 ? api.coins("mcap", { q, limit: 10 }) : api.coins("trending", { limit: 100 })),
+    enabled: q.length >= 2 || tab === "launchpad",
+    refetchInterval: 30_000,
   });
   const search = useQuery({
     queryKey: ["pool-search", q],
@@ -90,21 +102,37 @@ export function TerminalView() {
         </div>
       )}
 
-      {info.data && !info.data.market ? (
+      {(searching || tab === "launchpad") && !!ours.data?.length && (
+        <section className="space-y-2">
+          {searching && <h2 className="card-title">Launched on {SITE_NAME}</h2>}
+          <CoinTable coins={ours.data} usd={usd} now={now} />
+        </section>
+      )}
+      {!searching && tab === "launchpad" ? (
+        ours.isLoading ? (
+          <div className="card flex h-40 items-center justify-center text-muted">
+            <span className="animate-pulse">Loading coins…</span>
+          </div>
+        ) : !ours.data?.length ? (
+          <div className="card p-8 text-center text-muted">No coins launched on {SITE_NAME} yet.</div>
+        ) : null
+      ) : info.data && !info.data.market ? (
         <div className="card p-8 text-center text-muted">The terminal is switched off on this site.</div>
       ) : error && !pools.length ? (
-        <div className="card p-8 text-center text-muted">{error.message}</div>
+        searching && ours.data?.length ? null : <div className="card p-8 text-center text-muted">{error.message}</div>
       ) : loading ? (
         <div className="card flex h-40 items-center justify-center text-muted">
           <span className="animate-pulse">Loading pairs…</span>
         </div>
       ) : !pools.length ? (
-        <div className="card p-8 text-center text-muted">{searching ? `Nothing on ${chain.name} matches “${q}”.` : "No pairs yet."}</div>
+        searching && ours.data?.length ? null : (
+          <div className="card p-8 text-center text-muted">{searching ? `Nothing on ${chain.name} matches “${q}”.` : "No pairs yet."}</div>
+        )
       ) : (
         <PoolTable pools={pools} now={now} />
       )}
 
-      {!searching && lists.hasNextPage && (
+      {!searching && tab !== "launchpad" && lists.hasNextPage && (
         <div className="flex justify-center">
           <button className="btn btn-soft h-10 px-5" disabled={lists.isFetchingNextPage} onClick={() => lists.fetchNextPage()}>
             {lists.isFetchingNextPage ? "Loading…" : "Show more"}
@@ -136,7 +164,7 @@ function PoolTable({ pools, now }: { pools: Pool[]; now: number }) {
     <>
       <PoolList pools={pools} />
       <div className="card hidden overflow-x-auto sm:block">
-        <table className="w-full min-w-[980px] text-[13px]">
+        <table className="w-full min-w-[980px] text-[13px] [&_td]:whitespace-nowrap">
           <thead className="text-[11px] text-muted">
             <tr className="border-b border-line">
               <th className="px-4 py-3 text-left font-medium">Pair</th>
@@ -157,15 +185,15 @@ function PoolTable({ pools, now }: { pools: Pool[]; now: number }) {
               <tr key={p.address} className="border-b border-line/70 last:border-0 hover:bg-panel-2">
                 <td className="px-4 py-2.5">
                   <Link href={poolHref(p)} className="flex items-center gap-3">
-                    <CoinAvatar token={p.base.address} image={p.base.image ?? ""} size={32} />
+                    <CoinAvatar token={p.coin.address} image={p.picture.image ?? ""} hash={p.picture.hash} size={32} />
                     <span className="min-w-0">
                       <span className="flex items-center gap-1.5">
-                        <span className="max-w-[170px] truncate font-semibold">{p.base.symbol || p.base.name}</span>
-                        <span className="text-[11px] text-muted">/ {p.quote.symbol}</span>
+                        <span className="max-w-[170px] truncate font-semibold">{p.coin.symbol || p.coin.name}</span>
+                        <span className="text-[11px] text-muted">/ {p.against.symbol}</span>
                         {p.launchpad && <span className="chip border-brand/40 py-0 text-[10px] text-brand">{SITE_NAME}</span>}
                       </span>
                       <span className="block max-w-[240px] truncate text-[11px] text-muted">
-                        {p.base.name} · {p.dex}
+                        {p.coin.name} · {p.dex}
                       </span>
                     </span>
                   </Link>
@@ -200,11 +228,11 @@ function PoolList({ pools }: { pools: Pool[] }) {
       {pools.map((p) => (
         <li key={p.address}>
           <Link href={poolHref(p)} className="flex items-center gap-3 px-3.5 py-3">
-            <CoinAvatar token={p.base.address} image={p.base.image ?? ""} size={36} />
+            <CoinAvatar token={p.coin.address} image={p.picture.image ?? ""} hash={p.picture.hash} size={36} />
             <span className="min-w-0 flex-1">
               <span className="flex items-center gap-1.5">
-                <span className="truncate font-semibold">{p.base.symbol || p.base.name}</span>
-                <span className="text-[11px] text-muted">/ {p.quote.symbol}</span>
+                <span className="truncate font-semibold">{p.coin.symbol || p.coin.name}</span>
+                <span className="text-[11px] text-muted">/ {p.against.symbol}</span>
                 {p.launchpad && <span className="chip border-brand/40 py-0 text-[10px] text-brand">{SITE_NAME}</span>}
               </span>
               <span className="num block truncate text-[11px] text-muted">
