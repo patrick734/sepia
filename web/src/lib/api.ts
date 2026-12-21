@@ -79,6 +79,56 @@ export type Stats = {
   top: { coin: Coin; volume: number; trades: number }[];
 };
 
+export type MarketToken = { address: `0x${string}`; name: string; symbol: string; image: string | null };
+type Frames = { m5: number | null; h1: number | null; h6: number | null; h24: number | null };
+
+/** A pool trading on the chain, from any DEX (terminal). */
+export type Pool = {
+  address: string;
+  name: string;
+  dex: string;
+  base: MarketToken;
+  quote: MarketToken;
+  /** What the terminal buys and sells with ETH. */
+  coin: MarketToken;
+  priceUsd: number | null;
+  priceEth: number | null;
+  fdvUsd: number | null;
+  mcapUsd: number | null;
+  liquidityUsd: number | null;
+  change: Frames;
+  volume: Frames;
+  txns24h: { buys: number; sells: number };
+  createdAt: number | null;
+  /** Launched on this site: trade it through the launchpad. */
+  launchpad: boolean;
+};
+export type PoolList = "trending" | "new" | "top";
+export type TerminalInfo = { market: boolean; network: string; trading: boolean; feeBps: number };
+
+export type SwapSide = "buy" | "sell";
+export type SwapAnswer =
+  | { liquidityAvailable: false }
+  | {
+      liquidityAvailable: true;
+      sellAmount: string;
+      buyAmount: string;
+      minBuyAmount: string;
+      feeBps: number;
+      feeWei: string | null;
+      otherFee: { amount: string; token: string } | null;
+      sources: { source: string; bps: number }[];
+      approve: { spender: `0x${string}`; allowance: string } | null;
+      tx?: { to: `0x${string}`; data: `0x${string}`; value: string; gas: string | null };
+    };
+export type SwapAsk = { side: SwapSide; token: string; amount: bigint; taker?: string; slippageBps: number };
+
+const swapQuery = (a: SwapAsk) => {
+  const p = new URLSearchParams({ side: a.side, token: a.token, amount: a.amount.toString(), slippageBps: String(a.slippageBps) });
+  if (a.taker) p.set("taker", a.taker);
+  return p;
+};
+
 export type Upload = { id: string; uri: string; image: string | null; x: string | null; telegram: string | null; website: string | null };
 
 async function get<T>(path: string): Promise<T> {
@@ -106,6 +156,14 @@ export const api = {
     if (!res.ok) throw new Error(json?.error ?? `Upload failed (${res.status})`);
     return json as Upload;
   },
+  terminal: () => get<TerminalInfo>("/terminal"),
+  pools: (list: PoolList, page = 1) => get<Pool[]>(`/market/pools?list=${list}&page=${page}`),
+  searchPools: (q: string) => get<Pool[]>(`/market/search?q=${encodeURIComponent(q)}`),
+  pool: (id: string) => get<Pool>(`/market/pools/${id}`),
+  tokenPools: (token: string) => get<Pool[]>(`/market/tokens/${token}/pools`),
+  poolCandles: (id: string, tf: number) => get<Candle[]>(`/market/pools/${id}/candles?tf=${tf}`),
+  swapPrice: (a: SwapAsk) => get<SwapAnswer>(`/swap/price?${swapQuery(a)}`),
+  swapQuote: (a: SwapAsk) => get<SwapAnswer>(`/swap/quote?${swapQuery(a)}`),
   imageUrl: (hash: string) => `${API_URL}/img/${hash}`,
   eventsUrl: () => `${API_URL}/events`,
 };

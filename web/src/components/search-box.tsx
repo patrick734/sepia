@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
+import { chain, SITE_NAME } from "@/lib/config";
 import { money } from "@/lib/format";
 import { useEthUsd } from "@/lib/use-usd";
 import { CoinAvatar } from "./coin-avatar";
@@ -54,7 +55,7 @@ export function SearchBox({ onDone }: { onDone?: () => void }) {
           e.preventDefault();
           if (/^0x[0-9a-fA-F]{40}$/.test(term)) router.push(`/coin/${term.toLowerCase()}`);
           else if (data?.[0]) router.push(`/coin/${data[0].token}`);
-          else return;
+          else router.push(`/terminal?q=${encodeURIComponent(term)}`);
           done();
         }}
         className="flex h-9 items-center gap-2 rounded-xl border border-line bg-panel-2 px-3 text-muted focus-within:border-brand/60"
@@ -82,7 +83,11 @@ export function SearchBox({ onDone }: { onDone?: () => void }) {
               <span className="num text-[12px] text-muted">{money(c.mcapEth, usd)}</span>
             </Link>
           ))}
-          {data?.length === 0 && <p className="px-3 py-2 text-muted">No coins match “{term}”.</p>}
+          {data?.length === 0 && <p className="px-3 py-2 text-muted">No {SITE_NAME} coins match “{term}”.</p>}
+          <Link href={`/terminal?q=${encodeURIComponent(term)}`} onClick={done} className="menu-item text-[12px] text-muted">
+            <SearchIcon size={14} />
+            Search all {chain.name} coins in the Terminal →
+          </Link>
         </div>
       )}
     </div>

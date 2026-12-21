@@ -2,7 +2,10 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
 import type { DatabaseSync } from "node:sqlite";
 import { getCursor, type CoinRow, type TradeRow } from "./db.ts";
 import type { Env } from "./env.ts";
+import { HttpError } from "./http-error.ts";
+import { LISTS, POOL_ID, TIMEFRAMES as MARKET_TFS, type List, type Market, type PoolOut } from "./market.ts";
 import { candles, mcapEth } from "./price.ts";
+import { readSwapRequest, type Swaps } from "./swap.ts";
 import type { Feed } from "./sync.ts";
 import { getImage, pruneUploads, rateLimiter, saveUpload, UploadError, type UploadIn } from "./uploads.ts";
 import type { UsdPrice } from "./usd.ts";
@@ -103,12 +106,26 @@ const CHAIN_ORDER_DESC = "block DESC, CAST(substr(id, 68) AS INTEGER) DESC";
 
 const RANGES = { "24h": DAY, "7d": 7 * DAY, "30d": 30 * DAY, all: 0 } as const;
 
-export function startApi(env: Env, db: DatabaseSync, feed: Feed, usd: () => UsdPrice) {
+export function startApi(env: Env, db: DatabaseSync, feed: Feed, usd: () => UsdPrice, market: Market, swaps: Swaps) {
   const now = () => Math.floor(Date.now() / 1000);
   const hidden = JSON.stringify(env.HIDE_TOKENS);
   const coinParams = () => ({ $since: now() - DAY, $hour: now() - HOUR, $hidden: hidden });
   const sparkStmt = db.prepare(`SELECT price FROM trades WHERE token = ? ORDER BY ${CHAIN_ORDER_DESC} LIMIT ${SPARK_POINTS}`);
   const allowUpload = rateLimiter(env.UPLOADS_PER_HOUR);
+  const allowSwap = rateLimiter(env.SWAPS_PER_HOUR);
+  const ourCoins = db.prepare("SELECT token FROM coins WHERE token IN (SELECT value FROM json_each(?))");
+
+  /** Market pools without hidden coins, each marked when its coin was launched here. */
+  const marketOut = (pools: PoolOut[]) => {
+    const kept = pools.filter((p) => !env.HIDE_TOKENS.includes(p.coin.address));
+    const ours = new Set((ourCoins.all(JSON.stringify(kept.map((p) => p.coin.address))) as { token: string }[]).map((r) => r.token));
+    return kept.map((p) => ({ ...p, launchpad: ours.has(p.coin.address) }));
+  };
+  const poolId = (raw: string) => {
+    const id = raw.toLowerCase();
+    if (!POOL_ID.test(id)) throw new HttpError(400, "bad pool address");
+    return id;
+  };
 
   /** Market cap after each of the coin's last trades, oldest first, starting from launch when there are few. */
   const spark = (r: Row) => {
@@ -124,10 +141,56 @@ export function startApi(env: Env, db: DatabaseSync, feed: Feed, usd: () => UsdP
     return new Map(rows.map((r) => [r.token, coinOut(r)]));
   };
 
-  const routes: [RegExp, (m: RegExpMatchArray, q: URLSearchParams) => unknown][] = [
+  const routes: [RegExp, (m: RegExpMatchArray, q: URLSearchParams, req: IncomingMessage) => unknown][] = [
     [/^\/health$/, () => ({ ok: true, cursor: getCursor(db)?.toString() ?? null, ethUsd: usd()?.usd ?? null })],
 
     [/^\/price$/, () => usd() ?? { usd: null, at: null }],
+
+    [/^\/terminal$/, () => ({ market: market.enabled, network: env.MARKET_NETWORK, ...swaps.config() })],
+
+    [
+      /^\/market\/pools$/,
+      async (_m, q) => {
+        const list = (q.get("list") ?? "trending") as List;
+        if (!(list in LISTS)) throw new HttpError(400, `list must be ${Object.keys(LISTS).join(", ")}`);
+        return marketOut(await market.list(list, int(q, "page", 1, 1, 10)));
+      },
+    ],
+
+    [
+      /^\/market\/search$/,
+      async (_m, q) => {
+        const query = (q.get("q") ?? "").trim().slice(0, 80);
+        if (query.length < 2) return [];
+        return marketOut(await market.search(query));
+      },
+    ],
+
+    [/^\/market\/pools\/(0x[0-9a-fA-F]+)$/, async (m) => {
+      const [p] = marketOut([await market.pool(poolId(m[1]!))]);
+      if (!p) throw new HttpError(404, "pool not found");
+      return p;
+    }],
+
+    [/^\/market\/tokens\/(0x[0-9a-fA-F]{40})\/pools$/, async (m) => marketOut(await market.tokenPools(m[1]!.toLowerCase()))],
+
+    [
+      /^\/market\/pools\/(0x[0-9a-fA-F]+)\/candles$/,
+      (m, q) => {
+        const tf = int(q, "tf", 300, 60, 86400);
+        if (!(tf in MARKET_TFS)) throw new HttpError(400, "tf must be 60, 300, 900, 3600, 14400 or 86400");
+        return market.candles(poolId(m[1]!), tf);
+      },
+    ],
+
+    [
+      /^\/swap\/(price|quote)$/,
+      (m, q, req) => {
+        if (!allowSwap(visitor(req))) throw new HttpError(429, "Too many swap requests from you this hour. Try again later.");
+        const r = readSwapRequest(q, m[1] === "quote");
+        return m[1] === "quote" ? swaps.quote(r) : swaps.price(r);
+      },
+    ],
 
     [
       /^\/coins$/,
@@ -265,13 +328,14 @@ export function startApi(env: Env, db: DatabaseSync, feed: Feed, usd: () => UsdP
     for (const [re, handler] of routes) {
       const m = url.pathname.match(re);
       if (!m) continue;
-      try {
-        return send(res, 200, handler(m, url.searchParams));
-      } catch (e) {
-        if (e instanceof HttpError) return send(res, e.status, { error: e.message });
-        console.error("api error:", e);
-        return send(res, 500, { error: "internal error" });
-      }
+      return void Promise.resolve()
+        .then(() => handler(m, url.searchParams, req))
+        .then((body) => send(res, 200, body))
+        .catch((e) => {
+          if (e instanceof HttpError) return send(res, e.status, { error: e.message });
+          console.error("api error:", e);
+          send(res, 500, { error: "internal error" });
+        });
     }
     send(res, 404, { error: "not found" });
   });
@@ -391,15 +455,6 @@ function events(req: IncomingMessage, res: ServerResponse, feed: Feed, db: Datab
     feed.off("trade", onTrade);
     feed.off("launch", onLaunch);
   });
-}
-
-class HttpError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-  ) {
-    super(message);
-  }
 }
 
 function int(q: URLSearchParams, key: string, dflt: number, min: number, max: number) {

@@ -1,7 +1,7 @@
 import { CONTACT_EMAIL, OPERATOR, SITE_NAME, TELEGRAM_URL, X_URL } from "@/lib/config";
 
 /** Date the Terms and Privacy text last changed. Update it whenever either page changes. */
-export const LEGAL_UPDATED = "20 December 2026";
+export const LEGAL_UPDATED = "21 December 2026";
 
 /** "we": the named operator if one is set, otherwise a plain description. */
 export const WE = OPERATOR ? OPERATOR : `the people who run ${SITE_NAME}`;

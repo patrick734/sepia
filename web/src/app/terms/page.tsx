@@ -49,7 +49,7 @@ export default function TermsPage() {
       <h2 id="service">What the site is</h2>
       <p>
         {SITE_NAME} is a website that helps you send transactions to public smart contracts on the {chain.name} network: a launchpad contract and a router,
-        working with Uniswap v4. It is not an exchange, broker, custodian or financial adviser.
+        working with Uniswap v4, and a terminal that shows coins trading on {chain.name} and routes swaps of them through 0x. It is not an exchange, broker, custodian or financial adviser.
       </p>
       <ul>
         <li>We never hold your funds or your keys. You sign every transaction in your own wallet.</li>
@@ -70,7 +70,7 @@ export default function TermsPage() {
       <h2 id="fees">Fees</h2>
       <p>
         Launching and trading pay the fees set out in the <Link href="/docs#fees">Docs</Link>, taken by the contracts in ETH, plus {chain.name} network fees.
-        Fees paid are not refundable.
+        Swaps in the <Link href="/docs#terminal">Terminal</Link> pay the protocol fee shown in the swap box before you sign. Fees paid are not refundable.
       </p>
 
       <h2 id="content">Your content</h2>
@@ -111,8 +111,8 @@ export default function TermsPage() {
 
       <h2 id="third-parties">Other services</h2>
       <p>
-        The site relies on services we do not control, including the {chain.name} network, Uniswap v4, your wallet, RPC providers, block explorers and image
-        gateways. Their own terms apply to them, and we are not responsible for them.
+        The site relies on services we do not control, including the {chain.name} network, Uniswap v4, 0x, GeckoTerminal, the DEXes a swap is routed
+        through, your wallet, RPC providers, block explorers and image gateways. Prices and figures in the Terminal come from them and can be late or wrong. Their own terms apply to them, and we are not responsible for them.
       </p>
 
       <h2 id="warranty">No warranty</h2>

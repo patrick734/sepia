@@ -89,6 +89,8 @@ Set `LAUNCHPAD` and `START_BLOCK` from the deployments file. API:
 
 Optional settings: `ETH_USD` (`coinbase`, `kraken` or `off`; only used to show dollar values), `UPLOADS_PER_HOUR` (per visitor), `HIDE_TOKENS` (comma-separated coins to leave out of every list and page, for takedown requests).
 
+**Terminal** (`/terminal`): every coin trading on the chain, from every DEX. The indexer reads pairs, prices and candles from GeckoTerminal's public API (cached, at most `MARKET_CALLS_PER_MIN` requests a minute for the whole site; `MARKET_NETWORK=ink`). With `ZEROX_API_KEY` set, coins from other DEXes can be bought and sold with ETH through the 0x Swap API; the key stays on the server. Every terminal swap carries a protocol fee of `SWAP_FEE_BPS` (default 100 = 1%) in ETH, paid to `SWAP_FEE_RECIPIENT` or, when that is empty, the launchpad treasury. A 0x answer that would send a swap or an approval anywhere but `ZEROX_ALLOWANCE_HOLDER` is refused. Coins launched here keep trading through the launchpad, with no terminal fee on top.
+
 ### Coin pictures and links
 
 The launch form sends the picture (shrunk to a 512px square WebP in the browser) and the X, Telegram and website links to `POST /uploads` before the launch transaction. The indexer checks the picture really is a PNG, JPEG, GIF or WebP, normalises the links, and stores them under the SHA-256 of the record. The coin's on-chain `image` field is then `sepia:<that hash>`, so what the site shows is exactly what the creator committed to on chain. Uploads that no launch used are deleted after two days. Coins launched straight from the contract can still use an `https://` or `ipfs://` image link.

@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { chain } from "@/lib/config";
 import { useLiveFeed } from "@/lib/use-feed";
 import { ConnectButton } from "./connect-button";
-import { ChartIcon, PlusIcon, RocketIcon, WalletIcon } from "./icons";
+import { CandlesIcon, ChartIcon, PlusIcon, RocketIcon, WalletIcon } from "./icons";
 import { Logo, Wordmark } from "./logo";
 import { SearchBox } from "./search-box";
 import { ThemeToggle } from "./theme-toggle";
@@ -13,6 +13,7 @@ import { ThemeToggle } from "./theme-toggle";
 export const NAV = [
   { href: "/create", label: "Launch a coin", short: "Launch", Icon: PlusIcon },
   { href: "/", label: "Launches", short: "Launches", Icon: RocketIcon },
+  { href: "/terminal", label: "Terminal", short: "Terminal", Icon: CandlesIcon },
   { href: "/analytics", label: "Analytics", short: "Analytics", Icon: ChartIcon },
   { href: "/earnings", label: "Earnings", short: "Earnings", Icon: WalletIcon },
 ];
@@ -80,7 +81,7 @@ export function Sidebar() {
           <ConnectButton compact />
         </div>
       </header>
-      <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-4 border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-bg/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
         {NAV.map(({ href, short, Icon }) => (
           <Link key={href} href={href} className={`flex h-14 flex-col items-center justify-center gap-1 text-[11px] font-medium ${isActive(path, href) ? "text-text" : "text-muted"}`}>
             <Icon size={18} />

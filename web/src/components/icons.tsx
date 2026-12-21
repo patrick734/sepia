@@ -34,6 +34,14 @@ export const ChartIcon = (p: P) => (
     <path d="M7 16v-5M12 16V7M17 16v-8" />
   </I>
 );
+export const CandlesIcon = (p: P) => (
+  <I {...p}>
+    <path d="M7 4v3M7 15v4M17 6v3M17 17v3M12 3v4M12 13v3" />
+    <rect x="5" y="7" width="4" height="8" rx="1" />
+    <rect x="10" y="7" width="4" height="6" rx="1" />
+    <rect x="15" y="9" width="4" height="8" rx="1" />
+  </I>
+);
 export const WalletIcon = (p: P) => (
   <I {...p}>
     <rect x="3.5" y="6" width="17" height="13" rx="3" />

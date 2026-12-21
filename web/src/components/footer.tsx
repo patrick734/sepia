@@ -20,6 +20,7 @@ export function Footer() {
         <FooterCol title="Launchpad">
           <Link href="/create">Launch a coin</Link>
           <Link href="/">Launches</Link>
+          <Link href="/terminal">Terminal</Link>
           <Link href="/analytics">Analytics</Link>
           <Link href="/earnings">Earnings</Link>
         </FooterCol>

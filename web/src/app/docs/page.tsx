@@ -14,6 +14,7 @@ const TOC = [
   { id: "anti-sniper", label: "Anti-sniper" },
   { id: "liquidity", label: "Liquidity" },
   { id: "trading", label: "Trading" },
+  { id: "terminal", label: "Terminal" },
   { id: "pictures", label: "Pictures and links" },
   { id: "operators", label: "What the operators can change" },
   { id: "contracts", label: "Contracts" },
@@ -148,6 +149,32 @@ export default function DocsPage() {
         Buy and sell on a coin&apos;s page. The site quotes each trade with the Uniswap v4 quoter and sends it through the {SITE_NAME} router with your minimum
         amount and a deadline, so a trade that would fill worse than your slippage setting fails instead. Selling needs a one-time approval of the coin. Pools
         only take exact-input trades: you choose how much you pay, not exactly how much you receive.
+      </p>
+
+      <h2 id="terminal">Terminal</h2>
+      <p>
+        The <Link href="/terminal">Terminal</Link> lists every coin trading on {chain.name}, from every DEX, not only coins launched here: trending pairs, new
+        pairs and the busiest pairs, with price, volume, liquidity and a chart for each. The list and charts come from GeckoTerminal and refresh every
+        30 seconds or so.
+      </p>
+      <ul>
+        <li>
+          Coins launched on {SITE_NAME} are marked, and open their own coin page. They trade through the launchpad as above, with the launchpad&apos;s
+          platform and creator fees and no extra terminal fee.
+        </li>
+        <li>
+          Every other coin can be bought and sold with ETH right on its page. The swap is routed by 0x across {chain.name} DEXes to the best price it finds,
+          and you sign it in your wallet like any other trade. Selling needs an approval of the coin for 0x&apos;s swap contract.
+        </li>
+        <li>
+          Every terminal buy and sell pays a protocol fee to {SITE_NAME}, shown in the swap box before you trade. It is taken in ETH: from the ETH you pay
+          on a buy, and from the ETH you receive on a sell. The amount you are shown already has it taken off.
+        </li>
+        <li>Some coins charge their own transfer tax on top. Your slippage setting caps how much less than the quote you can receive.</li>
+      </ul>
+      <p>
+        Coins from elsewhere are listed automatically and are not checked or endorsed by {SITE_NAME}. A familiar name or picture does not mean the project
+        behind it is involved.
       </p>
 
       <h2 id="pictures">Pictures and links</h2>

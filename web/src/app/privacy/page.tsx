@@ -67,10 +67,13 @@ export default function PrivacyPage() {
         <li>your wallet;</li>
         <li>the {chain.name} RPC provider at {host(RPC_URL)}, which the site uses to read the blockchain and send your transactions;</li>
         <li>the IPFS gateway at {host(IPFS_GATEWAY)}, for coins whose picture is stored on IPFS;</li>
+        <li>image hosts such as GeckoTerminal&apos;s, for pictures of coins in the Terminal;</li>
         <li>block explorers, X, Telegram and coin websites, when you follow a link to them.</li>
       </ul>
       <p>
-        Our server looks up the ETH to US dollar price from a public price feed. That request carries nothing about you. The server runs on a cloud hosting
+        Our server looks up the ETH to US dollar price from a public price feed, and Terminal market data from GeckoTerminal. Those requests carry nothing
+        about you. When you ask for a swap price or quote in the Terminal, our server passes the coin, the amount and your wallet address to 0x to find a
+        route; 0x handles them under its own privacy policy. We do not keep them. The server runs on a cloud hosting
         provider that stores the data above on our behalf.
       </p>
 

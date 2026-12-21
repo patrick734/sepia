@@ -49,3 +49,21 @@ export const compactNum = (n: number) => (Number.isFinite(n) ? compact.format(n)
 
 /** The creator fee in one figure; both sides are shown only for a coin launched with different buy and sell rates. */
 export const creatorFee = (buyBps: number, sellBps: number) => (buyBps === sellBps ? bps(buyBps) : `${bps(buyBps)} buy · ${bps(sellBps)} sell`);
+
+const SUB = "₀₁₂₃₄₅₆₇₈₉";
+
+/** A dollar price of any size: $1,234.50, $0.0421, and $0.0₅3412 for very small ones (5 zeros after the point). */
+export function usdPrice(n: number | null | undefined): string {
+  if (n === null || n === undefined || !Number.isFinite(n)) return "–";
+  if (n === 0) return "$0";
+  if (n >= 1) return usdSmall.format(n);
+  const [mantissa, exp] = n.toExponential(3).split("e");
+  const zeros = -Number(exp) - 1;
+  if (zeros < 4) return `$${n.toFixed(zeros + 4).replace(/0+$/, "")}`;
+  const digits = mantissa!.replace(".", "").replace(/0+$/, "");
+  return `$0.0${String(zeros).replace(/[0-9]/g, (d) => SUB[Number(d)]!)}${digits}`;
+}
+
+/** Dollars, compact when large ($12.3K); "–" when unknown. */
+export const usd = (n: number | null | undefined) =>
+  n === null || n === undefined || !Number.isFinite(n) ? "–" : Math.abs(n) >= 1000 ? usdCompact.format(n) : usdSmall.format(n);
