@@ -32,6 +32,8 @@ export const IPFS_GATEWAY = process.env.NEXT_PUBLIC_IPFS_GATEWAY || "https://ipf
 export const LAUNCHPAD = address("NEXT_PUBLIC_LAUNCHPAD", process.env.NEXT_PUBLIC_LAUNCHPAD);
 export const ROUTER = address("NEXT_PUBLIC_ROUTER", process.env.NEXT_PUBLIC_ROUTER);
 export const QUOTER = address("NEXT_PUBLIC_QUOTER", process.env.NEXT_PUBLIC_QUOTER);
+/** The buyback-and-burn contract that receives the platform's fees, once it is live. Optional: without it the Buyback page stays hidden. */
+export const BUYBURN = process.env.NEXT_PUBLIC_BUYBURN ? address("NEXT_PUBLIC_BUYBURN", process.env.NEXT_PUBLIC_BUYBURN) : null;
 
 export const chain = defineChain({
   id: CHAIN_ID,

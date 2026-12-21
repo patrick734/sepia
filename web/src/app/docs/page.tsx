@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { DocShell } from "@/components/doc-shell";
 import { Fig } from "@/components/live-config";
-import { addressUrl, chain, EXPLORER_URL, LAUNCHPAD, ROUTER, SITE_NAME, SUPPLY } from "@/lib/config";
+import { addressUrl, BUYBURN, chain, EXPLORER_URL, LAUNCHPAD, ROUTER, SITE_NAME, SUPPLY } from "@/lib/config";
 
 export const metadata: Metadata = { title: "Docs", description: `How ${SITE_NAME} works: launching, fees, anti-sniper, locked liquidity and earnings.` };
 
@@ -15,6 +15,7 @@ const TOC = [
   { id: "liquidity", label: "Liquidity" },
   { id: "trading", label: "Trading" },
   { id: "terminal", label: "Terminal" },
+  ...(BUYBURN ? [{ id: "buyback", label: "Buyback and burn" }] : []),
   { id: "pictures", label: "Pictures and links" },
   { id: "operators", label: "What the operators can change" },
   { id: "contracts", label: "Contracts" },
@@ -177,6 +178,31 @@ export default function DocsPage() {
         behind it is involved.
       </p>
 
+      {BUYBURN && (
+        <>
+          <h2 id="buyback">Buyback and burn</h2>
+          <p>
+            The platform fee on every trade, launch fees and Terminal swap fees all go to the buyback contract. It splits them at a fixed share: one part
+            buys {SITE_NAME}&apos;s platform token in its own pool and sends it to the dead address, where no one can ever move it; the other part goes to the{" "}
+            {SITE_NAME} team wallet. The share, what has been burned and what is waiting are shown live on the <Link href="/buyback">Buyback</Link> page.
+          </p>
+          <ul>
+            <li>
+              <strong>Anyone can run it.</strong> The contract&apos;s <code>buyAndBurn</code> is open to everyone. It pays the caller nothing, so there is no
+              reason to run it except to burn.
+            </li>
+            <li>
+              <strong>A little at a time.</strong> Each run moves the price by at most about 1%, and whatever it doesn&apos;t spend waits for the next run.
+              That is less than the 1% platform fee a trader pays on each side, so buying just before a run and selling just after it loses money.
+            </li>
+            <li>
+              <strong>An ordinary buy.</strong> A buyback pays the same fees as any other buy, and waits until the platform token&apos;s anti-sniper window
+              is over.
+            </li>
+          </ul>
+        </>
+      )}
+
       <h2 id="pictures">Pictures and links</h2>
       <p>
         Pictures, X, Telegram and website links are stored by the site and referenced from the coin&apos;s launch transaction. Name, ticker and description are
@@ -191,13 +217,19 @@ export default function DocsPage() {
         <li>pausing new launches;</li>
         <li>the wallet that receives platform fees.</li>
       </ul>
+      {BUYBURN && (
+        <p>
+          The buyback contract also has an owner, who can set the platform token once, change the share that is burned for fees earned from then on, and
+          change the team wallet. It cannot take the ETH that is waiting to be burned, and it cannot move burned tokens.
+        </p>
+      )}
       <p>
         The owner cannot touch live coins: not their fees, not their liquidity, not anyone&apos;s balance or earned fees. Pausing stops new launches only;
         trading never stops.
       </p>
 
       <h2 id="contracts">Contracts</h2>
-      <p>Both contracts are verified on the {chain.name} explorer.</p>
+      <p>{BUYBURN ? "The contracts are" : "Both contracts are"} verified on the {chain.name} explorer.</p>
       <ul>
         <li>
           Launchpad (Uniswap v4 hook): <a href={addressUrl(LAUNCHPAD)} target="_blank" rel="noreferrer">{LAUNCHPAD}</a>
@@ -205,6 +237,11 @@ export default function DocsPage() {
         <li>
           Router: <a href={addressUrl(ROUTER)} target="_blank" rel="noreferrer">{ROUTER}</a>
         </li>
+        {BUYBURN && (
+          <li>
+            Buyback and burn: <a href={addressUrl(BUYBURN)} target="_blank" rel="noreferrer">{BUYBURN}</a>
+          </li>
+        )}
         <li>
           Explorer: <a href={EXPLORER_URL} target="_blank" rel="noreferrer">{EXPLORER_URL.replace(/^https?:\/\//, "")}</a>
         </li>

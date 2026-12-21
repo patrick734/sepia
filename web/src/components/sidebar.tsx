@@ -2,10 +2,10 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { chain } from "@/lib/config";
+import { BUYBURN, chain } from "@/lib/config";
 import { useLiveFeed } from "@/lib/use-feed";
 import { ConnectButton } from "./connect-button";
-import { CandlesIcon, ChartIcon, PlusIcon, RocketIcon, WalletIcon } from "./icons";
+import { CandlesIcon, ChartIcon, FlameIcon, PlusIcon, RocketIcon, WalletIcon } from "./icons";
 import { Logo, Wordmark } from "./logo";
 import { SearchBox } from "./search-box";
 import { ThemeToggle } from "./theme-toggle";
@@ -17,6 +17,9 @@ export const NAV = [
   { href: "/analytics", label: "Analytics", short: "Analytics", Icon: ChartIcon },
   { href: "/earnings", label: "Earnings", short: "Earnings", Icon: WalletIcon },
 ];
+
+/** Only in the desktop rail: the phone tab bar keeps its five tabs, and the footer links here too. */
+const DESKTOP_NAV = BUYBURN ? [{ href: "/buyback", label: "Buyback", Icon: FlameIcon }] : [];
 
 const SMALL_LINKS = [
   { href: "/docs", label: "Docs" },
@@ -39,7 +42,7 @@ export function Sidebar() {
         </Link>
         <SearchBox />
         <nav className="mt-4 space-y-0.5">
-          {NAV.map(({ href, label, Icon }) => (
+          {[...NAV, ...DESKTOP_NAV].map(({ href, label, Icon }) => (
             <Link
               key={href}
               href={href}

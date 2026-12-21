@@ -1,4 +1,4 @@
-// Writes the launchpad, router, token and quoter ABIs as TypeScript for the indexer and the web app.
+// Writes the launchpad, router, token, quoter and buy-burn ABIs as TypeScript for the indexer and the web app.
 // Run after `forge build`: node script/export-abi.mjs
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -13,6 +13,7 @@ const out = [
   `export const routerAbi = ${JSON.stringify(abi("SepiaRouter.sol", "SepiaRouter"))} as const;`,
   `export const tokenAbi = ${JSON.stringify(abi("SepiaToken.sol", "SepiaToken"))} as const;`,
   `export const quoterAbi = ${JSON.stringify(abi("IV4Quoter.sol", "IV4Quoter"))} as const;`,
+  `export const buyBurnAbi = ${JSON.stringify(abi("SepiaBuyBurn.sol", "SepiaBuyBurn"))} as const;`,
   "",
 ].join("\n");
 

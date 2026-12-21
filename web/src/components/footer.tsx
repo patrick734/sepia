@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { addressUrl, chain, CONTACT_EMAIL, EXPLORER_URL, LAUNCHPAD, ROUTER, SITE_NAME, TELEGRAM_URL, X_URL } from "@/lib/config";
+import { addressUrl, BUYBURN, chain, CONTACT_EMAIL, EXPLORER_URL, LAUNCHPAD, ROUTER, SITE_NAME, TELEGRAM_URL, X_URL } from "@/lib/config";
 import { ArrowOut } from "./icons";
 import { Logo, Wordmark } from "./logo";
 
@@ -23,6 +23,7 @@ export function Footer() {
           <Link href="/terminal">Terminal</Link>
           <Link href="/analytics">Analytics</Link>
           <Link href="/earnings">Earnings</Link>
+          {BUYBURN && <Link href="/buyback">Buyback</Link>}
         </FooterCol>
         <FooterCol title="Resources">
           <Link href="/docs">Docs</Link>
@@ -39,6 +40,7 @@ export function Footer() {
         <FooterCol title="On chain">
           <Ext href={addressUrl(LAUNCHPAD)}>Launchpad contract</Ext>
           <Ext href={addressUrl(ROUTER)}>Router contract</Ext>
+          {BUYBURN && <Ext href={addressUrl(BUYBURN)}>Buyback contract</Ext>}
           <Ext href={EXPLORER_URL}>{chain.name} explorer</Ext>
         </FooterCol>
       </div>
